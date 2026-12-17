@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { X, MapPin } from "lucide-react";
+import { X, MapPin, Navigation } from "lucide-react";
 import { SpotPinData } from "@/components/MapComponent";
 import AnimalIcon from "@/components/spotModal/AnimalIcon";
 
@@ -28,12 +28,16 @@ export default function MobileSpotDrawer({
   const [expandState, setExpandState] = useState<"collapsed" | "peek" | "full">(
     "collapsed"
   );
+  const [avatarError, setAvatarError] = useState(false);
+  const [showAllCategories, setShowAllCategories] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
       setExpandState("collapsed");
+      setAvatarError(false);
+      setShowAllCategories(false);
     }
-  }, [spot?.id, isOpen]);
+  }, [spot?.id, isOpen, spot?.author?.avatar]);
 
   const touchStartY = useRef<number | null>(null);
   const touchCurrentY = useRef<number | null>(null);
@@ -89,6 +93,15 @@ export default function MobileSpotDrawer({
     : category
     ? [category]
     : [];
+  const displayedCategories = showAllCategories
+    ? categories
+    : categories.slice(0, 3);
+
+  const hasCoords =
+    typeof spot?.lat === "number" &&
+    typeof spot?.lng === "number" &&
+    !Number.isNaN(spot.lat) &&
+    !Number.isNaN(spot.lng);
 
   return (
     <div
@@ -96,7 +109,7 @@ export default function MobileSpotDrawer({
         expandState === "collapsed"
           ? "h-[68px] px-5 pt-2 pb-3"
           : expandState === "peek"
-          ? "h-[380px] px-5 pt-2 pb-4"
+          ? "h-[430px] px-5 pt-2 pb-4"
           : "h-[calc(100dvh-72px-32px)] px-5 pt-2 pb-4"
       }`}
       onTouchStart={handleTouchStart}
@@ -135,33 +148,24 @@ export default function MobileSpotDrawer({
       {/* 3. Detailed content for "peek" and "full" states */}
       {expandState !== "collapsed" && (
         <div
-          className={`flex-1 flex flex-col gap-3 min-h-0 ${
+          className={`flex-1 flex flex-col gap-2.5 min-h-0 ${
             expandState === "full"
               ? "overflow-y-auto custom-scrollbar pr-1 pb-4"
               : "overflow-hidden"
           }`}
         >
-          {/* Full-width Top Border Row: Author (Left) + Animal Badges (Right) */}
-          {(spot || categories.length > 0) && (
+          {/* Row A: Author (Left) + Maps Action (Right) */}
+          {(spot || hasCoords) && (
             <div className="w-full pt-2.5 border-t border-border/60 flex items-center justify-between gap-2 shrink-0">
-              {/* Left: Author */}
               {spot ? (
                 <div className="flex items-center gap-2 min-w-0">
                   <div className="size-7 rounded-full bg-accent text-secondary flex items-center justify-center text-xs font-semibold border border-border/80 shrink-0 overflow-hidden uppercase">
-                    {spot.author?.avatar ? (
+                    {spot.author?.avatar && !avatarError ? (
                       <img
                         src={spot.author.avatar}
                         alt={spot.author.name || "author"}
                         className="size-full object-cover"
-                        onError={(e) => {
-                          e.currentTarget.style.display = "none";
-                          const parent = e.currentTarget.parentElement;
-                          if (parent) {
-                            parent.innerText = (
-                              spot.author?.name?.charAt(0) || "A"
-                            ).toUpperCase();
-                          }
-                        }}
+                        onError={() => setAvatarError(true)}
                       />
                     ) : (
                       (spot.author?.name?.charAt(0) || "A").toUpperCase()
@@ -191,12 +195,25 @@ export default function MobileSpotDrawer({
               ) : (
                 <div />
               )}
+
+              {hasCoords && (
+                <a
+                  href={`https://www.google.com/maps?q=${spot!.lat},${spot!.lng}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-muted hover:bg-muted/80 text-foreground text-[11px] font-semibold shrink-0 transition-colors"
+                >
+                  <Navigation className="size-3 text-primary" />
+                  <span>Maps</span>
+                </a>
+              )}
             </div>
           )}
-        {/* Animal Badge Tags (Truncated +N) */}
+
+          {/* Row B: Animal Badges (Left-aligned, clean wrap) */}
           {categories.length > 0 && (
-            <div className="flex items-center gap-1.5 min-w-0 shrink-0 overflow-hidden">
-              {categories.slice(0, 3).map((animalName) => {
+            <div className="flex items-center justify-start gap-1.5 flex-wrap shrink-0">
+              {displayedCategories.map((animalName) => {
                 const key = animalName.trim().toLowerCase();
                 const pin =
                   animalPinMap?.[key] ||
@@ -206,26 +223,27 @@ export default function MobileSpotDrawer({
                   <span
                     key={animalName}
                     title={animalName}
-                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-accent text-accent-foreground text-[11px] font-semibold uppercase tracking-wide max-w-[100px]"
+                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-accent text-accent-foreground text-[11px] font-semibold uppercase tracking-wide"
                   >
                     <AnimalIcon pinName={pin} className="size-3.5 shrink-0" />
-                    <span className="truncate">{animalName}</span>
+                    <span className="truncate max-w-[90px]">{animalName}</span>
                   </span>
                 );
               })}
 
               {categories.length > 3 && (
-                <span
-                  title={categories.slice(3).join(", ")}
-                  className="inline-flex items-center px-2 py-0.5 rounded-full bg-muted text-muted-foreground text-[11px] font-semibold shrink-0"
+                <button
+                  type="button"
+                  onClick={() => setShowAllCategories((prev) => !prev)}
+                  className="inline-flex items-center px-2 py-0.5 rounded-full bg-muted hover:bg-muted/80 text-muted-foreground text-[11px] font-semibold shrink-0 cursor-pointer transition-colors"
                 >
-                  +{categories.length - 3}
-                </span>
+                  {showAllCategories ? "Less" : `+${categories.length - 3}`}
+                </button>
               )}
             </div>
           )}
 
-          {/* Location */}
+          {/* Row C: Location */}
           {spot?.address && (
             <div
               className="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0 shrink-0"

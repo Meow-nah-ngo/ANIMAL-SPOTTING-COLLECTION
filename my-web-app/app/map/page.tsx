@@ -12,7 +12,6 @@ const SpotModal = dynamic(() => import("@/components/spotModal/SpotModal"), { ss
 const AnimalFilterDrawer = dynamic(() => import("@/components/map/AnimalFilterDrawer"), { ssr: false });
 const MobileSpotDrawer = dynamic(() => import("@/components/map/MobileSpotDrawer"), { ssr: false });
 const SpotPhotoViewerModal = dynamic(() => import("@/components/map/SpotPhotoViewerModal"), { ssr: false });
-const DesktopPhotoViewer = dynamic(() => import("@/components/map/DesktopPhotoViewer"), { ssr: false });
 import MapFloatingControls from "@/components/map/MapFloatingControls";
 import { SpotPinData } from "@/components/MapComponent";
 import MapHintBanner from "@/components/spotModal/MapHintBanner";
@@ -529,7 +528,7 @@ export default function Home() {
 
           {photoViewerOpen && (
             <div className="pointer-events-auto shrink-0">
-              <DesktopPhotoViewer
+              <SpotPhotoViewerModal
                 isOpen={photoViewerOpen}
                 onClose={() => setPhotoViewerOpen(false)}
                 images={activePhotoList}

@@ -9,6 +9,7 @@ interface SpotPhotoViewerModalProps {
   onClose: () => void;
   images: string[];
   initialIndex?: number;
+  onIndexChange?: (index: number) => void;
 }
 
 export default function SpotPhotoViewerModal({
@@ -16,6 +17,7 @@ export default function SpotPhotoViewerModal({
   onClose,
   images,
   initialIndex = 0,
+  onIndexChange,
 }: SpotPhotoViewerModalProps) {
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const [mounted, setMounted] = useState(false);
@@ -28,20 +30,25 @@ export default function SpotPhotoViewerModal({
     setCurrentIndex(initialIndex);
   }, [initialIndex, isOpen]);
 
+  const updateIndex = (nextIndex: number) => {
+    setCurrentIndex(nextIndex);
+    onIndexChange?.(nextIndex);
+  };
+
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || images.length === 0) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
       if (e.key === "ArrowLeft") {
-        setCurrentIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1));
+        updateIndex(currentIndex === 0 ? images.length - 1 : currentIndex - 1);
       }
       if (e.key === "ArrowRight") {
-        setCurrentIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1));
+        updateIndex(currentIndex === images.length - 1 ? 0 : currentIndex + 1);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, images.length, onClose]);
+  }, [isOpen, images.length, currentIndex, onClose]);
 
   if (!isOpen || !mounted || images.length === 0) return null;
 
@@ -73,8 +80,8 @@ export default function SpotPhotoViewerModal({
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            setCurrentIndex((prev) =>
-              prev === 0 ? images.length - 1 : prev - 1
+            updateIndex(
+              currentIndex === 0 ? images.length - 1 : currentIndex - 1
             );
           }}
           className="absolute left-4 z-10 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
@@ -98,8 +105,8 @@ export default function SpotPhotoViewerModal({
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            setCurrentIndex((prev) =>
-              prev === images.length - 1 ? 0 : prev + 1
+            updateIndex(
+              currentIndex === images.length - 1 ? 0 : currentIndex + 1
             );
           }}
           className="absolute right-4 z-10 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"

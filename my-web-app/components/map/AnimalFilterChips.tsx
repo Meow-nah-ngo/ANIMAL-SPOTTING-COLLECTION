@@ -19,14 +19,14 @@ export default function AnimalFilterChips({
   activeItem = "ALL",
   onSelect,
 }: AnimalFilterChipsProps) {
-  const currentActive = activeItem || "ALL";
+  const currentActive = (activeItem || "ALL").toLowerCase();
 
   const handleSelect = (id: string) => {
-    if (id === "ALL") {
+    if (id.toUpperCase() === "ALL") {
       onSelect?.("ALL");
       return;
     }
-    onSelect?.(currentActive === id ? "ALL" : id);
+    onSelect?.(currentActive === id.toLowerCase() ? "ALL" : id);
   };
 
   return (
@@ -37,7 +37,7 @@ export default function AnimalFilterChips({
             ? { id: rawItem, label: rawItem }
             : rawItem;
 
-        const isActive = currentActive === item.id;
+        const isActive = currentActive === item.id.toLowerCase();
 
         return (
           <button

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { X, ChevronDown, MapPin } from "lucide-react";
+import { useState, useEffect } from "react";
+import { X, ChevronDown, MapPin, Navigation } from "lucide-react";
 import AnimalIcon from "@/components/spotModal/AnimalIcon";
 
 export interface SpotCardData {
@@ -12,6 +12,8 @@ export interface SpotCardData {
   category: string | string[];
   pinName?: string;
   images: string[];
+  lat?: number;
+  lng?: number;
   author: {
     name: string;
     avatar?: string;
@@ -34,6 +36,15 @@ export default function SpotCard({
   activePhotoIndex,
 }: SpotCardProps) {
   const [showAllPhotos, setShowAllPhotos] = useState(false);
+  const [showAllCategories, setShowAllCategories] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
+
+  // รีเซ็ต state เมื่อเปลี่ยนไปดู Spot อื่น
+  useEffect(() => {
+    setAvatarError(false);
+    setShowAllPhotos(false);
+    setShowAllCategories(false);
+  }, [data?.id, data?.author?.avatar]);
 
   if (!data) return null;
 
@@ -45,9 +56,18 @@ export default function SpotCard({
     : data.category
     ? [data.category]
     : [];
+  const displayedCategories = showAllCategories
+    ? categories
+    : categories.slice(0, 3);
+
+  const hasCoords =
+    typeof data.lat === "number" &&
+    typeof data.lng === "number" &&
+    !Number.isNaN(data.lat) &&
+    !Number.isNaN(data.lng);
 
   return (
-    <div className="w-[360px] max-w-full max-h-[calc(100vh-112px)] bg-card rounded-3xl shadow-xl border border-border p-5 flex flex-col gap-3 text-foreground overflow-hidden">
+    <div className="w-[360px] max-w-full max-h-[calc(100vh-112px)] bg-card rounded-3xl shadow-xl border border-border p-5 flex flex-col gap-2.5 text-foreground overflow-hidden">
       {/* Header Row: Title + Close Button */}
       <div className="flex items-start justify-between gap-2 shrink-0">
         <h2 className="text-lg font-bold tracking-tight text-foreground leading-snug line-clamp-2">
@@ -65,27 +85,18 @@ export default function SpotCard({
         )}
       </div>
 
-      {/* Full-width Top Border Row: Author (Left) + Animal Badges (Right) */}
+      {/* Row A: Author (Left) + Maps Action (Right) */}
       <div className="w-full pt-2.5 border-t border-border/60 flex items-center justify-between gap-2 shrink-0">
-        {/* Left: Author */}
         <div className="flex items-center gap-2 min-w-0">
           <div className="size-7 rounded-full bg-accent text-secondary flex items-center justify-center text-xs font-semibold border border-border/80 shrink-0 overflow-hidden uppercase">
-            {data.author?.avatar ? (
-                <img
-                  src={data.author.avatar}
-                  alt={data.author.name || "author"}
-                  loading="lazy"
-                  decoding="async"
-                  className="size-full object-cover"
-                onError={(e) => {
-                  e.currentTarget.style.display = "none";
-                  const parent = e.currentTarget.parentElement;
-                  if (parent) {
-                    parent.innerText = (
-                      data.author?.name?.charAt(0) || "A"
-                    ).toUpperCase();
-                  }
-                }}
+            {data.author?.avatar && !avatarError ? (
+              <img
+                src={data.author.avatar}
+                alt={data.author.name || "author"}
+                loading="lazy"
+                decoding="async"
+                className="size-full object-cover"
+                onError={() => setAvatarError(true)}
               />
             ) : (
               (data.author?.name?.charAt(0) || "A").toUpperCase()
@@ -96,38 +107,57 @@ export default function SpotCard({
           </span>
         </div>
 
-        {/* Right: Animal Badge Tags (Truncated +N) */}
-        {categories.length > 0 && (
-          <div className="flex items-center justify-end gap-1.5 min-w-0 shrink-0">
-            {categories.slice(0, 2).map((animalName) => {
-              const key = animalName.trim().toLowerCase();
-              const pin =
-                animalPinMap?.[key] || data.pinName || "ph:paw-print-fill";
-              return (
-                <span
-                  key={animalName}
-                  title={animalName}
-                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-accent text-accent-foreground text-[11px] font-semibold uppercase tracking-wide max-w-[95px]"
-                >
-                  <AnimalIcon pinName={pin} className="size-3.5 shrink-0" />
-                  <span className="truncate">{animalName}</span>
-                </span>
-              );
-            })}
-
-            {categories.length > 2 && (
-              <span
-                title={categories.slice(2).join(", ")}
-                className="inline-flex items-center px-2 py-0.5 rounded-full bg-muted text-muted-foreground text-[11px] font-semibold shrink-0"
-              >
-                +{categories.length - 2}
-              </span>
-            )}
-          </div>
+        {hasCoords && (
+          <a
+            href={`https://www.google.com/maps?q=${data.lat},${data.lng}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-muted hover:bg-muted/80 text-foreground text-[11px] font-semibold shrink-0 transition-colors"
+            title="Open in Google Maps"
+          >
+            <Navigation className="size-3 text-primary" />
+            <span>Maps</span>
+          </a>
         )}
       </div>
 
-      {/* Location */}
+      {/* Row B: Animal Badges (Left-aligned, clean wrap) */}
+      {categories.length > 0 && (
+        <div className="flex items-center justify-start gap-1.5 flex-wrap shrink-0">
+          {displayedCategories.map((animalName) => {
+            const key = animalName.trim().toLowerCase();
+            const pin =
+              animalPinMap?.[key] || data.pinName || "ph:paw-print-fill";
+            return (
+              <span
+                key={animalName}
+                title={animalName}
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-accent text-accent-foreground text-[11px] font-semibold uppercase tracking-wide"
+              >
+                <AnimalIcon pinName={pin} className="size-3.5 shrink-0" />
+                <span className="truncate max-w-[95px]">{animalName}</span>
+              </span>
+            );
+          })}
+
+          {categories.length > 3 && (
+            <button
+              type="button"
+              onClick={() => setShowAllCategories((prev) => !prev)}
+              title={
+                showAllCategories
+                  ? "Show less"
+                  : categories.slice(3).join(", ")
+              }
+              className="inline-flex items-center px-2 py-0.5 rounded-full bg-muted hover:bg-muted/80 text-muted-foreground text-[11px] font-semibold shrink-0 cursor-pointer transition-colors"
+            >
+              {showAllCategories ? "Less" : `+${categories.length - 3}`}
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Row C: Location */}
       {data.address && (
         <div
           className="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0 shrink-0"

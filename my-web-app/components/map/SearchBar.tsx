@@ -138,6 +138,11 @@ export default function SearchBar({
     saveRecentSearches(updated);
   };
 
+  const handleClearAllRecent = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    saveRecentSearches([]);
+  };
+
   const handleSelectLocation = (loc: LocationSearchResult) => {
     // ตัดชื่อให้สั้นลงสำหรับแสดงในช่อง Input (เอาเฉพาะ 2 ส่วนแรก)
     const shortName = loc.name.split(",").slice(0, 2).join(",").trim();
@@ -208,6 +213,7 @@ export default function SearchBar({
         {value ? (
           <button
             type="button"
+            aria-label="Clear search"
             onClick={() => {
               onChange?.("");
               setSuggestions([]);
@@ -268,9 +274,18 @@ export default function SearchBar({
           {/* 2. ประวัติการค้นหาล่าสุด (แสดงเมื่อยังไม่ได้พิมพ์ค้นหา) */}
           {!value.trim() && recentSearches.length > 0 && (
             <div className="flex flex-col gap-1">
-              <span className="text-xs font-medium text-muted-foreground px-2 pt-1">
-                Recent
-              </span>
+              <div className="flex items-center justify-between px-2 pt-1">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Recent
+                </span>
+                <button
+                  type="button"
+                  onClick={handleClearAllRecent}
+                  className="text-[11px] font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+                >
+                  Clear all
+                </button>
+              </div>
 
               <div className="flex flex-col divide-y divide-border/40">
                 {recentSearches.map((item, idx) => (

@@ -5,8 +5,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { AnimalItem } from "./spotModal/SpotModal";
 
-// Fix Leaflet Default Marker Icon in Next.js
-delete (L.Icon.Default.prototype as any)._getIconUrl;
+
 L.Icon.Default.mergeOptions({
   iconRetinaUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
   iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
@@ -366,6 +365,7 @@ export default function MapComponent({
 
         const marker = L.marker([cluster.centerLat, cluster.centerLng], {
           icon: categoryIcon,
+          zIndexOffset: count * 10,
         });
 
         marker.on("click", () => {
@@ -513,10 +513,12 @@ export default function MapComponent({
 
     allowedPolygon
       .setStyle({
-        color: "#3388ff",
+        color: "#4a6b5d",        // เส้นขอบสีเขียวเข้มหม่น (เข้ากับธีมแอป ไม่เหมือนสีน้ำ)
         weight: 2,
-        fillColor: "#3388ff",
-        fillOpacity: 0.1,
+        opacity: 0.75,
+        dashArray: "6, 6",       // เส้นประ ให้รู้ชัดเจนว่าเป็นขอบเขตพื้นที่ มจธ. ไม่ใช่ถนน/คลอง
+        fillColor: "#8fa89b",    // พื้นสีเขียวตุ่นจางๆ
+        fillOpacity: 0.08,       // โปร่งใสมาก ไม่บังชื่อตึกบนแผนที่
       })
       .addTo(map);
 

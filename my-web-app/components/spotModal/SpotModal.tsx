@@ -34,7 +34,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
-import axiosInstance, { cachedGet } from "@/utils/axiosInstance";
+import { cachedGet } from "@/utils/axiosInstance";
 import AnimalIcon from "@/components/spotModal/AnimalIcon";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
@@ -199,13 +199,13 @@ export default function SpotModal({
 
       // เคลียร์ค่าเมื่อบันทึกสำเร็จเท่านั้น
       setTitle("");
-      //revoke รูปทิ้ง
+      // revoke รูปทิ้ง
       revokeNewImageUrls(selectedImages);
       setDescription("");
       setSelectedAnimals([]);
       setSelectedImages([]);
       onClose(false);
-    } catch (error) {
+    } catch {
       // Error ถูกจัดการและแจ้งเตือนในหน้าหลักแล้ว Modal จะไม่ปิดเพื่อให้ผู้ใช้กดลองใหม่ได้
     } finally {
       setIsSubmitting(false);
@@ -271,7 +271,7 @@ export default function SpotModal({
   const handleFilesSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
     e.target.value = ""; // รีเซ็ต input เพื่อให้เลือกรูปเดิมซ้ำได้
-    
+
     const remainingSlots = MAX_PHOTOS - selectedImages.length;
     if (remainingSlots <= 0) {
       toast.warning(`Maximum ${MAX_PHOTOS} photos allowed.`);
@@ -330,14 +330,14 @@ export default function SpotModal({
       <DialogContent
         className={`
             flex flex-col bg-card shadow-2xl overflow-hidden outline-none duration-100
-            fixed inset-0 h-[100dvh] w-full max-w-none rounded-none p-4 translate-x-0 translate-y-0
+            fixed inset-0 h-dvh w-full max-w-none rounded-none p-4 translate-x-0 translate-y-0
             md:inset-auto md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2
-            md:h-auto md:max-h-[120dvh] md:max-w-[700px] md:rounded-2xl md:p-6
+            md:h-auto md:max-h-[90dvh] md:max-w-[700px] md:rounded-2xl md:p-6
         `}
         showCloseButton={view !== "select-animal"}
       >
         {/* Header หน้า Add spot กับ Add animal species */}
-        <DialogHeader className="pb-3 border-b border-border relative flex flex-row items-center justify-center min-h-[40px]">
+        <DialogHeader className="pb-3 border-b border-border relative flex flex-row items-center justify-center min-h-10">
           {view === "select-animal" && (
             <button
               type="button"
@@ -350,7 +350,7 @@ export default function SpotModal({
 
           <DialogTitle className="text-lg font-bold text-center text-foreground">
             {view === "main"
-              ? mode == "edit"
+              ? mode === "edit"
                 ? "Edit Spot"
                 : "Add New Spot"
               : "Add Animal Species"}
@@ -363,7 +363,7 @@ export default function SpotModal({
               <div className="flex flex-1 min-h-0 flex-col md:max-h-[70vh] overflow-y-auto gap-4 pb-8 md:pb-1 mt-2 w-full pl-1 pr-2 custom-scrollbar">
                 {/* Profile */}
                 <div className="flex items-center gap-3 bg-muted/60 p-3 rounded-xl border border-border w-full">
-                  <div className="w-10 h-10 rounded-full bg-accent text-secondary flex items-center justify-center text-xs font-bold flex-shrink-0">
+                  <div className="w-10 h-10 rounded-full bg-accent text-secondary flex items-center justify-center text-xs font-bold shrink-0">
                     {user?.profileImage ? (
                       <img
                         src={user.profileImage}
@@ -379,7 +379,7 @@ export default function SpotModal({
                       {user?.username}
                     </span>
                     <div className="flex items-center gap-1 text-xs text-muted-foreground min-w-0">
-                      <span className="flex-shrink-0">Address:</span>
+                      <span className="shrink-0">Address:</span>
                       <span className="truncate">{spotData.address}</span>
                     </div>
                   </div>
@@ -410,7 +410,6 @@ export default function SpotModal({
                     className="w-full rounded-xl border-border bg-card text-sm h-11 focus-visible:ring-secondary"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    // สั่ง log ปุ่ม
                     disabled={isSubmitting}
                   />
                 </div>
@@ -455,7 +454,7 @@ export default function SpotModal({
                             className={`relative rounded-xl overflow-hidden border border-border bg-muted cursor-pointer group ${
                               index === 0
                                 ? "col-span-2 md:col-span-1 h-36 md:h-28"
-                                : "h-28 md:h-28"
+                                : "h-28"
                             } ${
                               index === 5 ? "hidden md:block" : "" // รูปที่ 6 ซ่อนบนมือถือ แสดงเฉพาะ Desktop
                             }`}
@@ -504,7 +503,7 @@ export default function SpotModal({
             )}
 
             {/* Tool Submit btn */}
-            <div className="flex flex-shrink-0 items-end justify-between pt-2 border-t border-border">
+            <div className="flex shrink-0 items-end justify-between pt-2 border-t border-border">
               <div className="flex items-center gap-3 md:gap-6 text-muted-foreground">
                 {/* Image Dropdown -> Camera, Gallery */}
                 <DropdownMenu>
@@ -605,7 +604,6 @@ export default function SpotModal({
 
         {/* หน้าต่างย่อย Edit Image เปิดเมื่อกด Edit All */}
         {isEditingImages && (
-          // absolute + inset-0 ขยายเต็มหน้ากล่องเเม่
           <div className="absolute inset-0 bg-card z-50 flex flex-col p-4 md:p-6 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between pb-3 border-b border-border">
               <button
@@ -637,7 +635,7 @@ export default function SpotModal({
                 return (
                   <div
                     key={index}
-                    onClick={() => setPreviewFullImage(imgUrl)} // <-- กดรูปเพื่อดูเต็มจอ
+                    onClick={() => setPreviewFullImage(imgUrl)}
                     className="relative w-full h-56 md:h-48 rounded-2xl overflow-hidden border border-border bg-muted shadow-sm group cursor-zoom-in"
                   >
                     <img
@@ -648,7 +646,7 @@ export default function SpotModal({
                     <button
                       type="button"
                       onClick={(e) => {
-                        e.stopPropagation(); // <-- กันไม่ให้ไปทริกเกอร์เปิดรูปเต็มตอนกดปุ่มลบ
+                        e.stopPropagation();
                         handleRemoveImage(index);
                       }}
                       className="absolute top-3 right-3 bg-black/70 hover:bg-destructive text-white rounded-full p-1.5 transition shadow-lg cursor-pointer"
@@ -733,7 +731,11 @@ export default function SpotModal({
 
             {/* Animal List */}
             <div className="flex-1 min-h-0 md:max-h-[260px] overflow-y-auto custom-scrollbar divide-border border-t border-b border-border">
-              {availableAnimals.length === 0 ? (
+              {isLoadingAnimals ? (
+                <div className="py-8 text-center text-xs text-muted-foreground">
+                  Loading animals...
+                </div>
+              ) : availableAnimals.length === 0 ? (
                 <div className="py-8 text-center text-xs text-muted-foreground">
                   No options found
                 </div>
