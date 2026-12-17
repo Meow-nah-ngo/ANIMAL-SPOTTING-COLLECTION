@@ -31,7 +31,7 @@ export default function AnimalFilterChips({
 
   return (
     <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
-      {items.map((rawItem) => {
+      {items.map((rawItem, idx) => {
         const item: AnimalChipItem =
           typeof rawItem === "string"
             ? { id: rawItem, label: rawItem }
@@ -44,18 +44,24 @@ export default function AnimalFilterChips({
             key={item.id}
             type="button"
             onClick={() => handleSelect(item.id)}
-            className={`flex items-center gap-2 h-8 rounded-full text-xs font-medium transition-all shadow-sm border shrink-0 cursor-pointer ${
-              item.pinName ? "pl-1.5 pr-3.5 py-1" : "px-4 py-1.5"
+            style={{ animationDelay: `${idx * 40}ms` }}
+            className={`group animate-float-down inline-flex items-center gap-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-all duration-200 active:scale-95 cursor-pointer ${
+              item.pinName ? "pl-2 pr-3.5 py-1.5" : "px-4 py-1.5"
             } ${
               isActive
-                ? "bg-card text-foreground border-primary font-semibold shadow ring-1 ring-secondary/20"
-                : "bg-card text-muted-foreground border-border hover:text-foreground hover:border-secondary/40 hover:shadow-sm"
+                ? "bg-primary text-primary-foreground shadow-sm scale-[1.03]"
+                : "bg-card/90 backdrop-blur-sm text-foreground hover:bg-accent hover:text-accent-foreground border border-border/70"
             }`}
           >
             {item.pinName && (
-              <span className="flex items-center justify-center w-6 h-6 rounded-full shrink-0 bg-accent text-secondary">
-                <AnimalIcon pinName={item.pinName} className="w-3.5 h-3.5 text-current" />
-              </span>
+              <AnimalIcon
+                pinName={item.pinName}
+                className={`size-4 shrink-0 transition-transform duration-200 ${
+                  isActive
+                    ? "scale-110 -rotate-6"
+                    : "group-hover:scale-125 group-hover:-rotate-6"
+                }`}
+              />
             )}
             <span>{item.label}</span>
           </button>

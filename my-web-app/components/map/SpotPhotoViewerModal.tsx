@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
 
+
 interface SpotPhotoViewerModalProps {
   isOpen: boolean;
   onClose: () => void;

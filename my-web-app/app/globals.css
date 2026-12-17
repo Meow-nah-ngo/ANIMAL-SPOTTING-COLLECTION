@@ -173,3 +173,113 @@
     background: #94a3b8; /* สีตัวแถบเลื่อนตอนเอาเมาส์ไปชี้ (slate-400) */
   }
 }
+
+/* Entrance ของแถบด้านบน */
+@keyframes float-down {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Entrance ของ SpotCard (เด้งขึ้นเบาๆ) */
+@keyframes card-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-float-down {
+  animation: float-down 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-card-pop {
+  animation: card-pop 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Micro-interaction สำหรับหมุดบน Leaflet Map */
+.leaflet-marker-icon.spot-pin-marker {
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease;
+  transform-origin: bottom center;
+}
+
+.leaflet-marker-icon.spot-pin-marker:hover {
+  transform: scale(1.18) translateY(-3px);
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.22));
+  z-index: 1000 !important;
+}
+
+.leaflet-marker-icon.spot-pin-marker:active {
+  transform: scale(0.95);
+}
+
+/* หมุดที่กำลังถูกเลือกอยู่ (ขยายค้าง + เงาชัดขึ้น) */
+.leaflet-marker-icon.spot-pin-marker.is-active {
+  transform: scale(1.22) translateY(-4px);
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.28));
+  z-index: 1001 !important;
+}
+
+/* Entrance ของ SpotCard (ดึ๋งขึ้นเบาๆ รอบเดียวแล้วนิ่ง) */
+@keyframes card-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-card-pop {
+  animation: card-pop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* หมุดบน Leaflet: ดึ๋งเบาๆ ตอนชี้/กด และใช้เงาสีเขียวหม่นแทนสีดำ */
+.leaflet-marker-icon.spot-pin-marker {
+  transition:
+    transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+    filter 0.2s ease;
+  transform-origin: center center;
+}
+
+.leaflet-marker-icon.spot-pin-marker:hover {
+  transform: scale(1.14) translateY(-3px);
+  filter: drop-shadow(0 6px 10px rgba(74, 107, 93, 0.28));
+  z-index: 1000 !important;
+}
+
+.leaflet-marker-icon.spot-pin-marker:active {
+  transform: scale(0.92);
+}
+
+/* หมุดที่กำลังเลือกอยู่: ขยายค้าง + เงาสีธีมละมุนๆ */
+.leaflet-marker-icon.spot-pin-marker.is-active {
+  transform: scale(1.18) translateY(-4px);
+  filter: drop-shadow(0 8px 14px rgba(74, 107, 93, 0.35));
+  z-index: 1001 !important;
+}
+
+/* จุดสีฟ้าตำแหน่งผู้ใช้ + pulse ring */
+@keyframes user-loc-pulse {
+  0% { transform: scale(0.8); opacity: 0.75; }
+  70% { transform: scale(2.4); opacity: 0; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+.user-location-ring {
+  animation: user-loc-pulse 2s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}

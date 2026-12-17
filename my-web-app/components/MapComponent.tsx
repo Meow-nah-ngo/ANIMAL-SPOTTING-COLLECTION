@@ -5,7 +5,6 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { AnimalItem } from "./spotModal/SpotModal";
 
-
 L.Icon.Default.mergeOptions({
   iconRetinaUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
   iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
@@ -19,18 +18,20 @@ export interface SpotPinData {
   description: string;
   images: string[];
   category: string[];
-  pinName?: string; // รหัสไอคอนจาก Database เช่น "mdi:cat"
+  pinName?: string;
   lat: number;
   lng: number;
   address?: string;
   photoUrl?: string;
   date?: string;
+  createdAt?: string;
   animals?: AnimalItem[];
 }
 
 interface MapComponentProps {
   spots?: SpotPinData[];
-  animalPinMap?: Record<string, string>; // Map ชื่อสัตว์ -> รหัส pinName จาก Database
+  selectedSpotId?: string | null;
+  animalPinMap?: Record<string, string>;
   onRightClick: (lat: number, lng: number, address: string) => void;
   onSelectSpot?: (spot: SpotPinData) => void;
   onSelectCategory?: (category: string) => void;
@@ -41,42 +42,22 @@ interface MapComponentProps {
     name?: string;
     timestamp: number;
   } | null;
+  userLocation?: {
+    lat: number;
+    lng: number;
+    timestamp: number;
+  } | null;
+  onMapCenterChange?: (center: { lat: number; lng: number }) => void;
 }
 
-// Polygon boundary coordinates (KMUTT Campus Zone)
-const customPolygonCoords: [number, number][] = [
-  [13.65299, 100.495336],
-  [13.652589, 100.495819],
-  [13.652347, 100.496345],
-  [13.652023, 100.496315],
-  [13.651765, 100.49657],
-  [13.650637, 100.496342],
-  [13.650733, 100.49601],
-  [13.6506, 100.49587],
-  [13.650355, 100.495996],
-  [13.649657, 100.495511],
-  [13.649792, 100.495006],
-  [13.649307, 100.494808],
-  [13.648903, 100.495269],
-  [13.648479, 100.495063],
-  [13.648153, 100.495548],
-  [13.647441, 100.495108],
-  [13.650042, 100.491042],
-  [13.649678, 100.490543],
-  [13.650506, 100.488768],
-  [13.652367, 100.489739],
-  [13.65242, 100.490339],
-  [13.654348, 100.491477],
-  [13.653697, 100.493676],
-  [13.654166, 100.494148],
-  [13.654468, 100.493606],
-  [13.655318, 100.494151],
-  [13.654682, 100.49558],
-  [13.654202, 100.495108],
-  [13.653764, 100.495747],
-];
-
+// จุดเริ่มต้น: มจธ. บางมด
 const pinCenter: [number, number] = [13.651028246362888, 100.49416681954621];
+
+// ขอบเขตประเทศไทย (Southwest -> Northeast)
+const THAILAND_BOUNDS: L.LatLngBoundsExpression = [
+  [5.4, 97.2],
+  [20.6, 105.8],
+];
 
 function getDistanceInMeters(
   lat1: number,
@@ -99,16 +80,17 @@ function getDistanceInMeters(
 
 const ZOOM_BREAKOUT_THRESHOLD = 18;
 
+// ปรับรัศมีการรวมหมุดให้รองรับตั้งแต่ระดับประเทศ (Zoom 6) จนถึงระดับซอย (Zoom 17)
 function getClusterConfigByZoom(zoom: number): {
   radiusMeters: number;
   mergeAllCategories: boolean;
 } {
-  if (zoom <= 15) {
-    return { radiusMeters: 650, mergeAllCategories: true };
-  }
-  if (zoom === 16) {
-    return { radiusMeters: 280, mergeAllCategories: true };
-  }
+  if (zoom <= 7) return { radiusMeters: 120000, mergeAllCategories: true };
+  if (zoom <= 9) return { radiusMeters: 45000, mergeAllCategories: true };
+  if (zoom <= 11) return { radiusMeters: 15000, mergeAllCategories: true };
+  if (zoom <= 13) return { radiusMeters: 4000, mergeAllCategories: true };
+  if (zoom <= 15) return { radiusMeters: 650, mergeAllCategories: true };
+  if (zoom === 16) return { radiusMeters: 280, mergeAllCategories: true };
   return { radiusMeters: 120, mergeAllCategories: false };
 }
 
@@ -217,7 +199,6 @@ function clusterSpotsByDistance(
   spots.forEach((spot) => {
     if (Number.isNaN(spot.lat) || Number.isNaN(spot.lng)) return;
 
-    // ถ้าไม่มี category หรือเป็นอาเรย์ว่าง [] ให้จัดเข้ากลุ่ม "general" เพื่อไม่ให้หมุดหายตอนซูมออก
     const rawCats = Array.isArray(spot.category)
       ? spot.category
       : spot.category
@@ -266,38 +247,27 @@ function clusterSpotsByDistance(
   return clusters;
 }
 
-const isPointInPolygon = (
-  lat: number,
-  lng: number,
-  polygon: [number, number][]
-) => {
-  let inside = false;
-  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-    const xi = polygon[i][1],
-      yi = polygon[i][0];
-    const xj = polygon[j][1],
-      yj = polygon[j][0];
-
-    const intersect =
-      yi > lat !== yj > lat && lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi;
-    if (intersect) inside = !inside;
-  }
-  return inside;
-};
-
 export default function MapComponent({
   spots = [],
+  selectedSpotId,
   animalPinMap,
   onRightClick,
   onSelectSpot,
   onSelectCategory,
   zoomTrigger,
   flyToTarget,
+  userLocation,
+  onMapCenterChange,
 }: MapComponentProps) {
   const mapRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.Marker | null>(null);
+  const userMarkerRef = useRef<L.Marker | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const spotsLayerRef = useRef<L.LayerGroup | null>(null);
+  const userLocationRef = useRef(userLocation);
+  userLocationRef.current = userLocation;
+  const onMapCenterChangeRef = useRef(onMapCenterChange);
+  onMapCenterChangeRef.current = onMapCenterChange;
 
   const onRightClickRef = useRef(onRightClick);
   onRightClickRef.current = onRightClick;
@@ -307,6 +277,8 @@ export default function MapComponent({
   onSelectCategoryRef.current = onSelectCategory;
   const spotsRef = useRef(spots);
   spotsRef.current = spots;
+  const selectedSpotIdRef = useRef(selectedSpotId);
+  selectedSpotIdRef.current = selectedSpotId;
   const animalPinMapRef = useRef(animalPinMap);
   animalPinMapRef.current = animalPinMap;
 
@@ -337,7 +309,8 @@ export default function MapComponent({
       );
 
       clusters.forEach((cluster) => {
-        if (Number.isNaN(cluster.centerLat) || Number.isNaN(cluster.centerLng)) return;
+        if (Number.isNaN(cluster.centerLat) || Number.isNaN(cluster.centerLng))
+          return;
 
         const count = cluster.spots.length;
         const iconCode = cluster.pinName || "ph:question";
@@ -347,10 +320,15 @@ export default function MapComponent({
         const iconSize = isLargeCluster ? 26 : 24;
         const anchorOffset = isLargeCluster ? 26 : 22;
 
+        const isClusterActive =
+          count === 1 && cluster.spots[0]?.id === selectedSpotIdRef.current;
+
         const categoryIcon = L.divIcon({
-          className: "category-cluster-pin",
+          className: `category-cluster-pin spot-pin-marker ${
+            isClusterActive ? "is-active" : ""
+          }`,
           html: `
-            <div class="relative ${pinSizeClass} rounded-full bg-accent shadow-md flex items-center justify-center cursor-pointer transition-transform hover:scale-105 text-secondary border-2 border-white">
+            <div class="relative ${pinSizeClass} rounded-full bg-accent shadow-md flex items-center justify-center cursor-pointer text-secondary border-2 border-white">
               <iconify-icon icon="${iconCode}" width="${iconSize}" height="${iconSize}"></iconify-icon>
               ${
                 count > 1
@@ -365,12 +343,16 @@ export default function MapComponent({
 
         const marker = L.marker([cluster.centerLat, cluster.centerLng], {
           icon: categoryIcon,
-          zIndexOffset: count * 10,
+          zIndexOffset: isClusterActive ? 2000 : count * 10,
         });
 
         marker.on("click", () => {
           const nextZoom =
-            currentZoom <= 15 ? 17 : Math.min(currentZoom + 1, 18);
+            currentZoom <= 10
+              ? currentZoom + 3
+              : currentZoom <= 15
+              ? 17
+              : Math.min(currentZoom + 1, 18);
 
           mapRef.current?.flyTo([cluster.centerLat, cluster.centerLng], nextZoom, {
             duration: 0.7,
@@ -393,12 +375,15 @@ export default function MapComponent({
           animalPinMapRef.current?.[spot.category?.[0]?.toLowerCase() || ""] ||
           spot.pinName;
         const fallbackIconCode = fallbackPin || "ph:question";
+        const isActive = spot.id === selectedSpotIdRef.current;
 
         const photoPinIcon = L.divIcon({
-          className: "photo-spot-pin",
+          className: `photo-spot-pin spot-pin-marker ${
+            isActive ? "is-active" : ""
+          }`,
           html: validPhotoUrl
             ? `
-              <div style="width: 48px; height: 48px; border-radius: 12px; overflow: hidden; border: 2.5px solid white; box-shadow: 0 4px 14px rgba(0,0,0,0.35); cursor: pointer; background: white; transition: transform 0.2s;">
+              <div style="width: 48px; height: 48px; border-radius: 12px; overflow: hidden; border: 2.5px solid white; spot-pin-marker; is-active; box-shadow: 0 4px 12px rgba(74, 107, 93, 0.28); cursor: pointer; background: white;">
                 <img src="${validPhotoUrl}" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
               </div>
             `
@@ -413,6 +398,7 @@ export default function MapComponent({
 
         const marker = L.marker([spot.lat, spot.lng], {
           icon: photoPinIcon,
+          zIndexOffset: isActive ? 2000 : 0,
         });
 
         marker.on("click", () => {
@@ -431,7 +417,7 @@ export default function MapComponent({
       markerRef.current = null;
     }
     updateMarkersRef.current?.(true);
-  }, [spots, animalPinMap]);
+  }, [spots, animalPinMap, selectedSpotId]);
 
   useEffect(() => {
     if (!mapRef.current || !zoomTrigger) return;
@@ -442,39 +428,14 @@ export default function MapComponent({
     }
   }, [zoomTrigger]);
 
-  // บินไปยังจุดที่กำหนดเมื่อ flyToTarget เปลี่ยน
-  // useEffect(() => {
-  //   if (!mapRef.current || !flyToTarget) return;
-
-  //   const { lat, lng, name } = flyToTarget;
-
-  //   mapRef.current.flyTo([lat, lng], 18, {
-  //     duration: 1.2,
-  //   });
-
-  //   if (markerRef.current) {
-  //     markerRef.current.setLatLng([lat, lng]);
-  //   } else {
-  //     markerRef.current = L.marker([lat, lng]).addTo(mapRef.current);
-  //   }
-
-  //   if (name) {
-  //     markerRef.current.bindPopup(name).openPopup();
-  //   }
-  // }, [flyToTarget]);
-
+  // บินไปยังจุดที่ค้นหาได้ทั่วประเทศไทย
   useEffect(() => {
     if (!mapRef.current || !flyToTarget) return;
 
     const { lat, lng, name } = flyToTarget;
 
-    if (!isPointInPolygon(lat, lng, customPolygonCoords)) {
-      console.warn("Location is outside KMUTT campus polygon:", lat, lng);
-      return;
-    }
-
-    mapRef.current.flyTo([lat, lng], 18, {
-      duration: 1.2,
+    mapRef.current.flyTo([lat, lng], 17, {
+      duration: 1.0,
     });
 
     if (markerRef.current) {
@@ -488,19 +449,39 @@ export default function MapComponent({
     }
   }, [flyToTarget]);
 
+  const renderUserMarker = (map: L.Map, loc: { lat: number; lng: number }) => {
+    map.flyTo([loc.lat, loc.lng], Math.max(map.getZoom(), 16), { duration: 0.9 });
+    if (userMarkerRef.current) {
+      userMarkerRef.current.setLatLng([loc.lat, loc.lng]);
+      return;
+    }
+    const icon = L.divIcon({
+      className: "",
+      html: `<div class="relative flex items-center justify-center w-6 h-6"><span class="user-location-ring absolute inset-0 rounded-full bg-blue-500/40"></span><span class="relative w-3.5 h-3.5 rounded-full bg-blue-600 border-2 border-white shadow-md"></span></div>`,
+      iconSize: [24, 24],
+      iconAnchor: [12, 12],
+    });
+    userMarkerRef.current = L.marker([loc.lat, loc.lng], { icon, zIndexOffset: 1500 })
+      .bindTooltip("You are here", { direction: "top", offset: [0, -8] })
+      .addTo(map);
+  };
+
+  useEffect(() => {
+    if (!mapRef.current || !userLocation) return;
+    renderUserMarker(mapRef.current, userLocation);
+  }, [userLocation]);
+
   useEffect(() => {
     if (!containerRef.current) return;
     if (mapRef.current) return;
 
-    const allowedPolygon = L.polygon(customPolygonCoords);
-    const polygonBounds = allowedPolygon.getBounds();
-    const paddedBounds = polygonBounds.pad(0.3);
-
     const map = L.map(containerRef.current, {
       center: pinCenter,
       zoom: 17,
-      minZoom: 15,
+      minZoom: 6,
       maxZoom: 19,
+      maxBounds: THAILAND_BOUNDS,
+      maxBoundsViscosity: 0.8,
       zoomControl: false,
       doubleClickZoom: false,
       preferCanvas: true,
@@ -511,45 +492,29 @@ export default function MapComponent({
       attribution: "&copy; OpenStreetMap contributors",
     }).addTo(map);
 
-    allowedPolygon
-      .setStyle({
-        color: "#4a6b5d",        // เส้นขอบสีเขียวเข้มหม่น (เข้ากับธีมแอป ไม่เหมือนสีน้ำ)
-        weight: 2,
-        opacity: 0.75,
-        dashArray: "6, 6",       // เส้นประ ให้รู้ชัดเจนว่าเป็นขอบเขตพื้นที่ มจธ. ไม่ใช่ถนน/คลอง
-        fillColor: "#8fa89b",    // พื้นสีเขียวตุ่นจางๆ
-        fillOpacity: 0.08,       // โปร่งใสมาก ไม่บังชื่อตึกบนแผนที่
-      })
-      .addTo(map);
-
-    map.on("drag", function () {
-      if (!paddedBounds.contains(map.getCenter())) {
-        map.panTo(pinCenter, { animate: true, duration: 0.25 });
-      }
-    });
-
     const spotsLayer = L.layerGroup().addTo(map);
     spotsLayerRef.current = spotsLayer;
     mapRef.current = map;
 
     updateMarkers(true);
+    if (userLocationRef.current) renderUserMarker(map, userLocationRef.current);
 
     const onZoomEnd = () => updateMarkers();
+    const onMoveEnd = () => {
+      const c = map.getCenter();
+      onMapCenterChangeRef.current?.({ lat: c.lat, lng: c.lng });
+    };
     map.on("zoomend", onZoomEnd);
+    map.on("moveend", onMoveEnd);
 
     const timer = setTimeout(() => {
       map.invalidateSize();
     }, 150);
 
+    // ดับเบิ้ลคลิกปักหมุดได้ทั่วประเทศไทย
     map.on("dblclick", async (e) => {
       const lat = e.latlng.lat;
       const lng = e.latlng.lng;
-
-      const isInZone = isPointInPolygon(lat, lng, customPolygonCoords);
-      if (!isInZone) {
-        console.log("Clicked outside the allowed zone");
-        return;
-      }
 
       if (markerRef.current) {
         markerRef.current.setLatLng([lat, lng]);
@@ -564,6 +529,8 @@ export default function MapComponent({
     return () => {
       clearTimeout(timer);
       map.off("zoomend", onZoomEnd);
+      map.off("moveend", onMoveEnd);
+      userMarkerRef.current = null;
       map.remove();
       mapRef.current = null;
     };

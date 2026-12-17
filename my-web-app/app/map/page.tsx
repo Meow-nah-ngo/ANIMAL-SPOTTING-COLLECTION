@@ -73,6 +73,75 @@ export default function Home() {
   );
 
   const [isSyncing, setIsSyncing] = useState(false);
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number; timestamp: number } | null>(null);
+  const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number } | null>(null);
+  const [isLocating, setIsLocating] = useState(false);
+
+  const setLocatedPoint = (lat: number, lng: number) => {
+    const point = { lat, lng, timestamp: Date.now() };
+    setUserLocation(point);
+    setMapCenter({ lat, lng });
+    try { sessionStorage.setItem("animal_spotting_ip_center_v1", JSON.stringify({ lat, lng })); } catch {}
+  };
+
+  useEffect(() => {
+    let active = true;
+    const loadIpFallback = async () => {
+      try {
+        const cached = sessionStorage.getItem("animal_spotting_ip_center_v1");
+        if (cached) {
+          const p = JSON.parse(cached);
+          if (active && typeof p.lat === "number" && typeof p.lng === "number") {
+            setUserLocation({ lat: p.lat, lng: p.lng, timestamp: Date.now() });
+            return;
+          }
+        }
+        const res = await fetch("https://ipapi.co/json/");
+        if (!res.ok) return;
+        const data = await res.json();
+        if (active && typeof data.latitude === "number" && typeof data.longitude === "number") {
+          setLocatedPoint(data.latitude, data.longitude);
+        }
+      } catch {}
+    };
+
+    (async () => {
+      if (navigator.geolocation && navigator.permissions?.query) {
+        try {
+          const perm = await navigator.permissions.query({ name: "geolocation" });
+          if (perm.state === "granted") {
+            navigator.geolocation.getCurrentPosition(
+              (pos) => active && setLocatedPoint(pos.coords.latitude, pos.coords.longitude),
+              () => active && loadIpFallback(),
+              { enableHighAccuracy: true, timeout: 6000, maximumAge: 60000 },
+            );
+            return;
+          }
+        } catch {}
+      }
+      loadIpFallback();
+    })();
+    return () => { active = false; };
+  }, []);
+
+  const handleLocateMe = () => {
+    if (!navigator.geolocation) {
+      toast.error("Geolocation is not supported on this browser.");
+      return;
+    }
+    setIsLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocatedPoint(pos.coords.latitude, pos.coords.longitude);
+        setIsLocating(false);
+      },
+      (err) => {
+        toast.error(err.code === 1 ? "Please allow location access to locate you." : "Unable to retrieve your location.");
+        setIsLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
+    );
+  };
 
   // แปลงข้อมูลดิบจาก Backend ให้ตรงกับ SpotPinData
   const mapRawSpotToPinData = (
@@ -134,6 +203,8 @@ export default function Home() {
       pinName: firstPin,
       images,
       photoUrl: images[0] || "",
+      createdAt: raw.createdAt || raw.created_at || "", 
+      date: raw.date || "",
       author: {
         name:
           rawUser.username ||
@@ -464,8 +535,7 @@ export default function Home() {
   return (
     <main className="flex flex-1 flex-col h-full w-full relative overflow-hidden">
       {/* 1. Top Bar */}
-      <div className="absolute top-4 left-4 right-4 z-30 flex items-center justify-between gap-2.5 pointer-events-none">
-        <div className="flex items-center gap-2.5 pointer-events-auto flex-1 min-w-0 md:flex-initial">
+        <div className="absolute top-4 left-4 right-4 z-30 flex items-center justify-between gap-2.5 pointer-events-none animate-float-down">        <div className="flex items-center gap-2.5 pointer-events-auto flex-1 min-w-0 md:flex-initial">
           <SearchBar
             value={search}
             onChange={setSearch}
@@ -481,6 +551,7 @@ export default function Home() {
             activeAnimal={activeAnimal}
             onSelectAnimal={setActiveAnimal}
             onFilterClick={() => setIsFilterDrawerOpen((prev) => !prev)}
+            userCenter={mapCenter ?? userLocation}
           />
           <div className="hidden md:block">
             <AnimalFilterChips
@@ -511,9 +582,12 @@ export default function Home() {
       />
 
       {/* 2. Desktop Split View */}
-      {showSpotCard && selectedSpot && (
-        <div className="absolute top-20 left-4 right-4 bottom-6 z-20 hidden md:flex items-start gap-3 pointer-events-none">
-          <div className="pointer-events-auto shrink-0 animate-in fade-in zoom-in-95 duration-200">
+        {showSpotCard && selectedSpot && (
+          <div className="absolute top-20 left-4 right-4 bottom-6 z-20 hidden md:flex items-start gap-3 pointer-events-none">
+            <div
+              key={selectedSpot.id}
+              className="pointer-events-auto shrink-0 animate-card-pop"
+            >
             <SpotCard
               data={selectedSpot}
               animalPinMap={animalPinMap}
@@ -560,8 +634,10 @@ export default function Home() {
 
       {/* 5. Interactive Leaflet Map */}
       <div className="flex-1 w-full relative h-full">
-        <div className="absolute bottom-24 right-4 z-20 pointer-events-auto hidden md:block">
+        <div className="absolute bottom-24 right-4 z-20 pointer-events-auto">
           <MapFloatingControls
+            onLocateMe={handleLocateMe}
+            isLocating={isLocating}
             onZoomIn={() =>
               setZoomTrigger({ type: "in", timestamp: Date.now() })
             }
@@ -572,9 +648,12 @@ export default function Home() {
         </div>
         <MapComponent
           spots={filteredSpots}
+          selectedSpotId={selectedSpot?.id || null}
           animalPinMap={animalPinMap}
           zoomTrigger={zoomTrigger}
           flyToTarget={flyToTarget}
+          userLocation={userLocation}
+          onMapCenterChange={setMapCenter}
           onRightClick={handleMapDoubleClick}
           onSelectSpot={handleSelectSpot}
           onSelectCategory={handleSelectCategory}

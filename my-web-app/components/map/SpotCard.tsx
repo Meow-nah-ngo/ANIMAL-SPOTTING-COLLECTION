@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { X, ChevronDown, MapPin, Navigation } from "lucide-react";
+import { X, ChevronDown, MapPin, Navigation, Clock } from "lucide-react";
 import AnimalIcon from "@/components/spotModal/AnimalIcon";
+import { formatUploadDateTime } from "@/utils/formatDate";
 
 export interface SpotCardData {
   id?: string | number;
@@ -14,6 +15,8 @@ export interface SpotCardData {
   images: string[];
   lat?: number;
   lng?: number;
+  createdAt?: string;
+  date?: string;
   author: {
     name: string;
     avatar?: string;
@@ -38,13 +41,17 @@ export default function SpotCard({
   const [showAllPhotos, setShowAllPhotos] = useState(false);
   const [showAllCategories, setShowAllCategories] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
+  const [uploadTime, setUploadTime] = useState<{ label: string; full: string } | null>(null);
 
-  // รีเซ็ต state เมื่อเปลี่ยนไปดู Spot อื่น
   useEffect(() => {
     setAvatarError(false);
     setShowAllPhotos(false);
     setShowAllCategories(false);
   }, [data?.id, data?.author?.avatar]);
+
+  useEffect(() => {
+    setUploadTime(formatUploadDateTime(data?.createdAt || data?.date));
+  }, [data?.createdAt, data?.date]);
 
   if (!data) return null;
 
@@ -65,10 +72,10 @@ export default function SpotCard({
     typeof data.lng === "number" &&
     !Number.isNaN(data.lat) &&
     !Number.isNaN(data.lng);
-
+    
   return (
     <div className="w-[360px] max-w-full max-h-[calc(100vh-112px)] bg-card rounded-3xl shadow-xl border border-border p-5 flex flex-col gap-2.5 text-foreground overflow-hidden">
-      {/* Header Row: Title + Close Button */}
+      {/* Header Row */}
       <div className="flex items-start justify-between gap-2 shrink-0">
         <h2 className="text-lg font-bold tracking-tight text-foreground leading-snug line-clamp-2">
           {data.title}
@@ -85,7 +92,7 @@ export default function SpotCard({
         )}
       </div>
 
-      {/* Row A: Author (Left) + Maps Action (Right) */}
+      {/* Row A: Author + Upload Date/Time (Left) + Maps Action (Right) */}
       <div className="w-full pt-2.5 border-t border-border/60 flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <div className="size-7 rounded-full bg-accent text-secondary flex items-center justify-center text-xs font-semibold border border-border/80 shrink-0 overflow-hidden uppercase">
@@ -102,9 +109,20 @@ export default function SpotCard({
               (data.author?.name?.charAt(0) || "A").toUpperCase()
             )}
           </div>
-          <span className="text-xs font-semibold text-foreground truncate">
-            {data.author?.name || "Spotter"}
-          </span>
+          <div className="flex flex-col min-w-0 leading-tight">
+            <span className="text-xs font-semibold text-foreground truncate">
+              {data.author?.name || "Spotter"}
+            </span>
+            {uploadTime && (
+              <span
+                className="inline-flex items-center gap-1 text-[10px] text-muted-foreground truncate mt-0.5"
+                title={`Uploaded: ${uploadTime.full}`}
+              >
+                <Clock className="size-2.5 shrink-0" />
+                <span>{uploadTime.label}</span>
+              </span>
+            )}
+          </div>
         </div>
 
         {hasCoords && (
@@ -121,7 +139,7 @@ export default function SpotCard({
         )}
       </div>
 
-      {/* Row B: Animal Badges (Left-aligned, clean wrap) */}
+      {/* Row B: Animal Badges */}
       {categories.length > 0 && (
         <div className="flex items-center justify-start gap-1.5 flex-wrap shrink-0">
           {displayedCategories.map((animalName) => {
@@ -168,7 +186,7 @@ export default function SpotCard({
         </div>
       )}
 
-      {/* Scrollable Content Area (Description + Photo Grid) */}
+      {/* Scrollable Content Area */}
       <div className="flex-1 overflow-y-auto custom-scrollbar flex flex-col gap-3 pr-0.5 min-h-0">
         {data.description && (
           <p className="text-sm font-medium text-muted-foreground leading-relaxed shrink-0">

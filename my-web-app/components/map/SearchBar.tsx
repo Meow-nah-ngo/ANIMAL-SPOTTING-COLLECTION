@@ -20,9 +20,38 @@ interface SearchBarProps {
   onSelectAnimal?: (animal: string) => void;
   onFilterClick?: () => void;
   recentSearches?: LocationSearchResult[];
+  userCenter?: { lat: number; lng: number } | null;
 }
 
 const STORAGE_KEY = "animal_spotting_recent_locations_v2";
+
+// Fallback default center (KMUTT Bangmod)
+const DEFAULT_CENTER = { lat: 13.651028246362888, lng: 100.49416681954621 };
+
+// Thailand bounding box for Photon: minLon,minLat,maxLon,maxLat
+const THAILAND_BBOX = "97.2,5.4,105.8,20.6";
+
+// In-memory query cache for instant repeat/backspace searches
+const queryCache = new Map<string, LocationSearchResult[]>();
+
+function getDistanceKm(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number
+): number {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+}
 
 export default function SearchBar({
   value = "",
@@ -34,6 +63,7 @@ export default function SearchBar({
   onSelectAnimal,
   onFilterClick,
   recentSearches: propRecentSearches,
+  userCenter: propUserCenter,
 }: SearchBarProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [recentSearches, setRecentSearches] = useState<LocationSearchResult[]>(
@@ -41,9 +71,10 @@ export default function SearchBar({
   );
   const [suggestions, setSuggestions] = useState<LocationSearchResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
+  const userCenter = propUserCenter ?? DEFAULT_CENTER;
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // โหลดประวัติสถานที่ที่เคยค้นหาจาก LocalStorage
+  // Load recent searches from LocalStorage
   useEffect(() => {
     if (propRecentSearches) {
       setRecentSearches(propRecentSearches);
@@ -60,7 +91,7 @@ export default function SearchBar({
     }
   }, [propRecentSearches]);
 
-  // ปิด Dropdown เมื่อคลิกนอกพื้นที่
+  // Close dropdown on outside click
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (
@@ -74,11 +105,21 @@ export default function SearchBar({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // ค้นหาสถานที่ผ่าน OpenStreetMap Nominatim API (Debounce 400ms)
+  // Fast autocomplete search (Cache -> Photon API -> sort close to far)
   useEffect(() => {
     const query = value.trim();
-    if (!query) {
-      setSuggestions([]);
+    if (!isOpen || query.length < 2) {
+      if (query.length < 2) setSuggestions([]);
+      setIsSearching(false);
+      return;
+    }
+
+    const cacheKey = `${query.toLowerCase()}|${userCenter.lat.toFixed(
+      2
+    )},${userCenter.lng.toFixed(2)}`;
+    const cached = queryCache.get(cacheKey);
+    if (cached) {
+      setSuggestions(cached);
       setIsSearching(false);
       return;
     }
@@ -87,41 +128,86 @@ export default function SearchBar({
     const timer = setTimeout(async () => {
       setIsSearching(true);
       try {
-        // เน้นค้นหาในประเทศไทย (countrycodes=th) และจำกัด 5 รายการ
-        // const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
-        //   query
-        // )}&countrycodes=th&limit=5&accept-language=th,en`;
-
-        // ค้นรอบๆในมอ
-        const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
+        // Photon is optimized for fast autocomplete with native proximity bias
+        const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(
           query
-        )}&countrycodes=th&viewbox=100.487,13.657,100.498,13.646&bounded=1&limit=5&accept-language=th,en`;
+        )}&lat=${userCenter.lat}&lon=${
+          userCenter.lng
+        }&bbox=${THAILAND_BBOX}&limit=8`;
 
-        const res = await fetch(url, { signal: controller.signal });
+        const res = await fetch(photonUrl, { signal: controller.signal });
+        if (!res.ok) throw new Error("Photon request failed");
         const data = await res.json();
 
-        if (Array.isArray(data)) {
-          const mapped: LocationSearchResult[] = data.map((item: any) => ({
-            name: item.display_name,
-            lat: parseFloat(item.lat),
-            lng: parseFloat(item.lon),
-          }));
-          setSuggestions(mapped);
-        }
+        const features = Array.isArray(data?.features) ? data.features : [];
+        const mapped: LocationSearchResult[] = features
+          .map((f: any) => {
+            const p = f.properties || {};
+            const parts = [p.name, p.city || p.county, p.state].filter(Boolean);
+            const [lng, lat] = f.geometry?.coordinates || [0, 0];
+            return {
+              name: parts.length > 0 ? parts.join(", ") : p.country || query,
+              lat: Number(lat),
+              lng: Number(lng),
+            };
+          })
+          .filter((item: LocationSearchResult) => !Number.isNaN(item.lat))
+          .sort(
+            (a: LocationSearchResult, b: LocationSearchResult) =>
+              getDistanceKm(userCenter.lat, userCenter.lng, a.lat, a.lng) -
+              getDistanceKm(userCenter.lat, userCenter.lng, b.lat, b.lng)
+          )
+          .slice(0, 5);
+
+        queryCache.set(cacheKey, mapped);
+        setSuggestions(mapped);
       } catch (err: any) {
-        if (err.name !== "AbortError") {
-          console.error("Nominatim search error:", err);
+        if (err.name === "AbortError") return;
+
+        // Fallback to Nominatim if Photon is unavailable
+        try {
+          const offset = 0.5;
+          const viewbox = `${userCenter.lng - offset},${
+            userCenter.lat + offset
+          },${userCenter.lng + offset},${userCenter.lat - offset}`;
+          const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
+            query
+          )}&countrycodes=th&viewbox=${viewbox}&limit=8&accept-language=th,en`;
+          const res = await fetch(nomUrl, { signal: controller.signal });
+          const data = await res.json();
+
+          if (Array.isArray(data)) {
+            const mapped: LocationSearchResult[] = data
+              .map((item: any) => ({
+                name: item.display_name,
+                lat: parseFloat(item.lat),
+                lng: parseFloat(item.lon),
+              }))
+              .sort(
+                (a, b) =>
+                  getDistanceKm(userCenter.lat, userCenter.lng, a.lat, a.lng) -
+                  getDistanceKm(userCenter.lat, userCenter.lng, b.lat, b.lng)
+              )
+              .slice(0, 5);
+
+            queryCache.set(cacheKey, mapped);
+            setSuggestions(mapped);
+          }
+        } catch (fallbackErr: any) {
+          if (fallbackErr.name !== "AbortError") {
+            console.error("Search fallback error:", fallbackErr);
+          }
         }
       } finally {
         setIsSearching(false);
       }
-    }, 400);
+    }, 200);
 
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [value]);
+  }, [value, isOpen, userCenter.lat, userCenter.lng]);
 
   const saveRecentSearches = (items: LocationSearchResult[]) => {
     setRecentSearches(items);
@@ -144,7 +230,6 @@ export default function SearchBar({
   };
 
   const handleSelectLocation = (loc: LocationSearchResult) => {
-    // ตัดชื่อให้สั้นลงสำหรับแสดงในช่อง Input (เอาเฉพาะ 2 ส่วนแรก)
     const shortName = loc.name.split(",").slice(0, 2).join(",").trim();
     const cleanLoc = { ...loc, name: shortName };
 
@@ -152,7 +237,6 @@ export default function SearchBar({
     onSelectLocation?.(cleanLoc);
     setIsOpen(false);
 
-    // บันทึกลง Recent Searches
     const updated = [
       cleanLoc,
       ...recentSearches.filter((s) => s.name !== shortName),
@@ -161,11 +245,8 @@ export default function SearchBar({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter" && value.trim()) {
-      // ถ้ามีผลลัพธ์จาก Nominatim ให้เลือกตัวแรกทันที
-      if (suggestions.length > 0) {
-        handleSelectLocation(suggestions[0]);
-      }
+    if (e.key === "Enter" && value.trim() && suggestions.length > 0) {
+      handleSelectLocation(suggestions[0]);
     }
   };
 
@@ -209,7 +290,7 @@ export default function SearchBar({
           className="flex-1 bg-transparent text-sm font-light text-foreground placeholder:font-light placeholder:text-muted-foreground/60 outline-none min-w-0"
         />
 
-        {/* Clear button หรือ Search / Loading Icon */}
+        {/* Clear button or Search / Loading Icon */}
         {value ? (
           <button
             type="button"
@@ -241,8 +322,8 @@ export default function SearchBar({
             />
           </div>
 
-          {/* 1. ผลการค้นหาสถานที่จาก OpenStreetMap */}
-          {value.trim().length > 0 && (
+          {/* 1. Search results (cached + sorted close -> far) */}
+          {value.trim().length >= 2 && (
             <div className="flex flex-col gap-1">
               <span className="text-xs font-medium text-muted-foreground px-2 pt-1">
                 {isSearching ? "Searching places..." : "Locations"}
@@ -256,7 +337,7 @@ export default function SearchBar({
                 <div className="flex flex-col divide-y divide-border/40">
                   {suggestions.map((loc, idx) => (
                     <div
-                      key={idx}
+                      key={`${loc.lat}-${loc.lng}-${idx}`}
                       onClick={() => handleSelectLocation(loc)}
                       className="flex items-start gap-2.5 px-2 py-2.5 hover:bg-muted/50 rounded-xl cursor-pointer group"
                     >
@@ -271,7 +352,7 @@ export default function SearchBar({
             </div>
           )}
 
-          {/* 2. ประวัติการค้นหาล่าสุด (แสดงเมื่อยังไม่ได้พิมพ์ค้นหา) */}
+          {/* 2. Recent searches */}
           {!value.trim() && recentSearches.length > 0 && (
             <div className="flex flex-col gap-1">
               <div className="flex items-center justify-between px-2 pt-1">
