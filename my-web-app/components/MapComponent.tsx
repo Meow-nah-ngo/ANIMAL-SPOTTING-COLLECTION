@@ -503,6 +503,7 @@ export default function MapComponent({
       maxZoom: 19,
       zoomControl: false,
       doubleClickZoom: false,
+      preferCanvas: true,
     });
 
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {

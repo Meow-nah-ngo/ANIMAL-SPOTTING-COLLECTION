@@ -71,10 +71,12 @@ export default function SpotCard({
         <div className="flex items-center gap-2 min-w-0">
           <div className="size-7 rounded-full bg-accent text-secondary flex items-center justify-center text-xs font-semibold border border-border/80 shrink-0 overflow-hidden uppercase">
             {data.author?.avatar ? (
-              <img
-                src={data.author.avatar}
-                alt={data.author.name || "author"}
-                className="size-full object-cover"
+                <img
+                  src={data.author.avatar}
+                  alt={data.author.name || "author"}
+                  loading="lazy"
+                  decoding="async"
+                  className="size-full object-cover"
                 onError={(e) => {
                   e.currentTarget.style.display = "none";
                   const parent = e.currentTarget.parentElement;
@@ -169,6 +171,8 @@ export default function SpotCard({
                   <img
                     src={imgUrl}
                     alt={`${data.title} - ${idx + 1}`}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                   />
 

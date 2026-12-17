@@ -25,14 +25,12 @@ const DEFAULT_PROFILE: Profile = { username: "FirstName LastName", email: "name@
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
 
-const MapComponent = dynamic(
-    () => import("@/components/MapComponent"),
-    {
-        ssr: false,
-        loading: () => (
-            <div className="h-full w-full bg-[#E9ECE5]" />),
-    }
-);
+import { MapSkeleton, ProfileSkeleton } from "@/components/ui/skeleton";
+
+const MapComponent = dynamic(() => import("@/components/MapComponent"), {
+    ssr: false,
+    loading: () => <MapSkeleton />,
+});
 
 export default function ProfilePage() {
     const { user } = useAuth();
@@ -252,11 +250,7 @@ function ProfileContent() {
                         </h1>
                         <div className={`mx-auto h-px bg-[#DCDCE2] ${authStatus === "guest" ? "col-span-3 mt-3 w-52 max-w-full" : "mt-2 w-32 max-sm:col-span-3 sm:mt-5 sm:w-52 lg:mt-3"}`} />
                     </header>
-                    {authStatus === "checking" && (
-                        <p role="status" className="mt-6 text-center text-sm text-[#7A817D]">
-                            Checking your account...
-                        </p>
-                    )}
+                    {authStatus === "checking" && <ProfileSkeleton />}
                     {authStatus === "guest" && <GuestProfileContent />}
                     {isPasswordView && (
                         <ChangePassword avatar={profile.avatar} onBack={closePasswordForm} onSuccess={passwordSaved} onBusyChange={setIsChangingPassword} />

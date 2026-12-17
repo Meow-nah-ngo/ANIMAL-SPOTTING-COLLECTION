@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { Navigation } from "@/components/ui/createOC/navigation";
@@ -13,6 +14,7 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   title: "Animal Spotting Collection",
+  description: "Discover, map, and collect campus wildlife sightings in real time.",
 };
 
 export default function RootLayout({
@@ -44,9 +46,9 @@ export default function RootLayout({
             />
           </div>
         </AuthProvider>
-        <script
+        <Script
           src="https://code.iconify.design/iconify-icon/2.1.0/iconify-icon.min.js"
-          async
+          strategy="afterInteractive"
         />
       </body>
     </html>

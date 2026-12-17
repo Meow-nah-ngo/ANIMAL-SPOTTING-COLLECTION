@@ -34,7 +34,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
-import axiosInstance from "@/utils/axiosInstance";
+import axiosInstance, { cachedGet } from "@/utils/axiosInstance";
 import AnimalIcon from "@/components/spotModal/AnimalIcon";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
@@ -233,7 +233,7 @@ export default function SpotModal({
       if (!isOpen) return;
       setIsLoadingAnimals(true);
       try {
-        const response = await axiosInstance.get("/api/animals");
+        const response = await cachedGet("/api/animals");
         if (response.data.success) {
           setAnimalsList(response.data.data);
         }

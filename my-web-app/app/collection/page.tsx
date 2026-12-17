@@ -8,10 +8,10 @@ import GuestProfileContent from "@/components/auth/GuestProfileContent";
 import { useAuth } from "@/context/AuthContext";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { SpotPinData } from "@/components/MapComponent";
-import SpotModal from "@/components/spotModal/SpotModal";
+import type { AnimalItem } from "@/components/spotModal/SpotModal";
+const SpotModal = dynamic(() => import("@/components/spotModal/SpotModal"), { ssr: false });
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { AnimalItem } from "@/components/spotModal/SpotModal";
 import {
   Dialog,
   DialogContent,
@@ -32,8 +32,11 @@ import {
   Trash2,
 } from "lucide-react";
 
+import { MapSkeleton, ProfileSkeleton, SpotGridSkeleton } from "@/components/ui/skeleton";
+
 const MapComponent = dynamic(() => import("@/components/MapComponent"), {
   ssr: false,
+  loading: () => <MapSkeleton />,
 });
 const ignoreMapClick = () => undefined;
 
@@ -522,14 +525,7 @@ function CollectionContent() {
               </h1>
               <div className="col-span-3 mx-auto mt-3 h-px w-52 max-w-full bg-[#DCDCE2]" />
             </header>
-            {authStatus === "checking" && (
-              <p
-                role="status"
-                className="mt-6 text-center text-sm text-[#7A817D]"
-              >
-                Checking your account...
-              </p>
-            )}
+            {authStatus === "checking" && <ProfileSkeleton />}
             {authStatus === "guest" && <GuestProfileContent />}
           </section>
         ) : selectedSpot ? (
@@ -642,9 +638,7 @@ function CollectionContent() {
                   </button>
                 </div>
               ) : spots === null ? (
-                <p role="status" className="text-center text-sm text-slate-600">
-                  Loading your spots...
-                </p>
+                <SpotGridSkeleton />
               ) : spots.length === 0 ? (
                 <p className="text-center text-sm text-slate-600">
                   You haven’t added any spots yet.

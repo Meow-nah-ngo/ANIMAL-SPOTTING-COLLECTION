@@ -2,20 +2,17 @@
 
 import dynamic from "next/dynamic";
 import { useState, useMemo, useEffect } from "react";
-import axiosInstance from "@/utils/axiosInstance";
-import SpotModal from "@/components/spotModal/SpotModal";
+import axiosInstance, { cachedGet } from "@/utils/axiosInstance";
 import SearchBar, { LocationSearchResult } from "@/components/map/SearchBar";
-import AnimalFilterChips, {
-  AnimalChipItem,
-} from "@/components/map/AnimalFilterChips";
+import AnimalFilterChips, { AnimalChipItem } from "@/components/map/AnimalFilterChips";
 import FilterDropdown from "@/components/map/FilterDropdown";
-import AnimalFilterDrawer, {
-  AnimalCategoryOption,
-} from "@/components/map/AnimalFilterDrawer";
+import type { AnimalCategoryOption } from "@/components/map/AnimalFilterDrawer";
 import SpotCard from "@/components/map/SpotCard";
-import MobileSpotDrawer from "@/components/map/MobileSpotDrawer";
-import SpotPhotoViewerModal from "@/components/map/SpotPhotoViewerModal";
-import DesktopPhotoViewer from "@/components/map/DesktopPhotoViewer";
+const SpotModal = dynamic(() => import("@/components/spotModal/SpotModal"), { ssr: false });
+const AnimalFilterDrawer = dynamic(() => import("@/components/map/AnimalFilterDrawer"), { ssr: false });
+const MobileSpotDrawer = dynamic(() => import("@/components/map/MobileSpotDrawer"), { ssr: false });
+const SpotPhotoViewerModal = dynamic(() => import("@/components/map/SpotPhotoViewerModal"), { ssr: false });
+const DesktopPhotoViewer = dynamic(() => import("@/components/map/DesktopPhotoViewer"), { ssr: false });
 import MapFloatingControls from "@/components/map/MapFloatingControls";
 import { SpotPinData } from "@/components/MapComponent";
 import MapHintBanner from "@/components/spotModal/MapHintBanner";
@@ -24,16 +21,11 @@ import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
 
-// dynamic import lazy load เเค่เฉพาะส่วนที่ต้องใช้เพราะเเผนที่มันใหญ่มาก
+import { MapSkeleton } from "@/components/ui/skeleton";
+
 const MapComponent = dynamic(() => import("@/components/MapComponent"), {
-  // ปิด server-side rendering
   ssr: false,
-  // เเสดงผลเป็น loading
-  loading: () => (
-    <div className="flex items-center justify-center h-full w-full">
-      Loading Map...
-    </div>
-  ),
+  loading: () => <MapSkeleton />,
 });
 
 
@@ -164,7 +156,7 @@ export default function Home() {
     const loadData = async () => {
       try {
         // 1. ดึงข้อมูลสัตว์และ animalImagePin จาก Backend (GET /api/animals)
-        const animalRes = await axiosInstance.get("/api/animals");
+        const animalRes = await cachedGet("/api/animals");
         const rawAnimals = animalRes.data?.data || animalRes.data || [];
 
         const formattedAnimals: ExtendedAnimalOption[] = rawAnimals.map(
