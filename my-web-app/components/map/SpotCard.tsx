@@ -228,7 +228,9 @@ export default function SpotCard({
                     }
                   }}
                   className={`${
-                    isSinglePhoto ? "aspect-[5/4] max-h-[300px] w-full" : "aspect-[4/5]"
+                    isSinglePhoto
+                      ? "w-full max-h-[360px]"
+                      : "aspect-[4/5]"
                   } rounded-2xl overflow-hidden bg-muted border border-border/50 relative group cursor-pointer transition-all ${
                     isSelected ? "ring-2 ring-primary/50 ring-offset-2" : ""
                   }`}
@@ -238,7 +240,9 @@ export default function SpotCard({
                     alt={`${data.title} - ${idx + 1}`}
                     loading="lazy"
                     decoding="async"
-                    className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
+                    className={`w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03] ${
+                      isSinglePhoto ? "h-auto max-h-[360px]" : "h-full"
+                    }`}
                   />
 
                   {isSecondAndCollapsed && (
