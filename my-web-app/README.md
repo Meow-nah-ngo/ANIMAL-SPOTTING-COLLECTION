@@ -1,36 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🐾 Animal Spotting — Enhanced Fork
 
-## Getting Started
+This repository is a forked and enhanced version of the **Animal Spotting Collection** web application. It builds upon the original codebase with a focus on **UI/UX refinement, full mobile responsiveness, cloud database migration, and production deployment**.
 
-First, run the development server:
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+cr.Kittikav1n, tungtungnumjala
+---
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## ✨ Key Enhancements & What Was Built
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 🎨 Frontend (Next.js App Router, TypeScript, Tailwind CSS, shadcn/ui)
+- **Unified Design System & Layout Consistency:** Standardized modal containers (`max-w-[520px]`), rounded surfaces (`rounded-xl sm:rounded-2xl`), overlays, borderless lowercase `back` navigation pills, and uniform form field ratios (`h-10`, `space-y-3.5`, `max-w-[380px]`) across `Profile`, `Change Password`, and `Collection` views.
+- **Profile Settings & Change Password Refinement:**
+  - Polished input groups with consistent typography, icon sizing, and subtle password dot placeholders (`••••••••••••`).
+  - Integrated clear visual states for editing, saving, discarding changes, and error/success feedback.
+- **Mobile-First Navigation & Responsiveness:**
+  - Optimized the mobile bottom navigation bar (`h-[60px]`, compact icon/label proportions) for better thumb reach and screen efficiency.
+  - Added safe-area bottom insets (`env(safe-area-inset-bottom)`) and proper clearance across all scrollable pages so content is never obscured by the navigation bar.
+- **Enhanced `MobileSpotDrawer`:**
+  - Implemented smooth snap-level dragging (`peek` / `half` / `full`) with responsive typography, overflow-safe author/maps headers, and adaptive single/multi-photo grids.
+  - Improved touch targets and `duration-300` transitions for smoother mobile interaction.
+- **Collection Page UX:**
+  - Added clean underline tabs for switching between **My Spots** and **Saved** with live item counts.
+  - Optimized grid and detail views for small mobile screens (`320px–430px`), tablets, and desktops.
+  - Integrated edit/delete workflows and a full-screen photo viewer modal.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### ⚙️ Backend & Database (Express.js, Prisma, TiDB)
+- **Cloud Database Migration:** Transitioned the existing local MySQL (`animal_spotting_db`) schema and seed data (`animal`, `category`, `photo`, `spot`, `spotted_in`, `user`) to **TiDB Cloud** using the Prisma MariaDB adapter for reliable cloud hosting.
+- **API & Deployment Readiness:** Configured environment variables (`NEXT_PUBLIC_API_URL`, CORS, and database connection URLs) and decoupled repository deployment using:
+  - **Frontend:** Deployed on **Vercel**
+  - **Backend:** Deployed on **Render**
+  - **Database:** Hosted on **TiDB Cloud**
+  - **Media Storage:** Presigned URL uploads (Cloudflare R2) for profile avatars and spot photos.
 
-## Learn More
+---
 
-To learn more about Next.js, take a look at the following resources:
+## 🛠️ Tech Stack
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend** | Next.js (App Router), React, TypeScript, Tailwind CSS, shadcn/ui, Lucide Icons, Leaflet.js |
+| **Backend** | Node.js, Express.js, Prisma ORM, Axios |
+| **Database** | MySQL / TiDB Cloud |
+| **Deployment** | Vercel (Frontend), Render (Backend), TiDB Cloud (DB) |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
+## 🚀 Getting Started
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Frontend Setup
+1. Clone this repository and install dependencies:
+   ```bash
+   npm install
