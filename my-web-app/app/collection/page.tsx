@@ -580,7 +580,6 @@ function CollectionContent() {
         }
         onSaveSpot={handleUpdateSpot}
       />
-
       <DeleteSpotDialog
         spot={deletingSpot}
         isDeleting={isDeleting}
