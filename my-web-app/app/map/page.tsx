@@ -201,7 +201,9 @@ export default function Home() {
       photoUrl: images[0] || "",
       createdAt: raw.createdAt || raw.created_at || "",
       date: raw.date || "",
+      isBookmarked: Boolean(raw.isBookmarked),
       author: {
+        userId: rawUser.userId ?? raw.author?.userId,
         name:
           rawUser.username ||
           rawUser.name ||
@@ -212,7 +214,23 @@ export default function Home() {
           "Spotter",
         avatar: resolvedAvatar,
       },
-    };
+    } as SpotPinData;
+  };
+
+  const handleBookmarkChange = (
+    spotId: string | number,
+    isBookmarked: boolean,
+  ) => {
+    setSpots((prev) =>
+      prev.map((s) =>
+        String(s.id) === String(spotId) ? { ...s, isBookmarked } : s,
+      ),
+    );
+    setSelectedSpot((prev) =>
+      prev && String(prev.id) === String(spotId)
+        ? { ...prev, isBookmarked }
+        : prev,
+    );
   };
 
   useEffect(() => {
@@ -241,9 +259,10 @@ export default function Home() {
           setBackendAnimals(formattedAnimals);
         }
 
-        const spotRes = await axiosInstance.get("/api/spots");
+        const spotRes = await axiosInstance.get("/api/spots", {
+          withCredentials: true,
+        });
         const rawSpots = spotRes.data?.data || spotRes.data || [];
-        console.log("rawSpotted: ", rawSpots);
         if (isMounted && Array.isArray(rawSpots) && rawSpots.length > 0) {
           const formattedSpots = rawSpots
             .map((raw: any) => mapRawSpotToPinData(raw, pinLookup))
@@ -574,6 +593,7 @@ export default function Home() {
             className="pointer-events-auto shrink-0 animate-card-pop"
           >
             <SpotCard
+              currentUserId={user?.userId}
               data={selectedSpot}
               animalPinMap={animalPinMap}
               onClose={() => {
@@ -582,6 +602,7 @@ export default function Home() {
               }}
               onPhotoClick={handleOpenPhotoViewer}
               activePhotoIndex={photoViewerOpen ? initialPhotoIndex : undefined}
+              onBookmarkChange={handleBookmarkChange}
             />
           </div>
 

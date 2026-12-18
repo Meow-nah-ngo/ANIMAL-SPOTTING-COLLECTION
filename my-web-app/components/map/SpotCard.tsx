@@ -1,7 +1,17 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { X, ChevronDown, MapPin, Navigation, Clock } from "lucide-react";
+import { isAxiosError } from "axios";
+import { toast } from "sonner";
+import {
+  X,
+  ChevronDown,
+  MapPin,
+  Navigation,
+  Clock,
+  Bookmark,
+} from "lucide-react";
+import axiosInstance from "@/utils/axiosInstance";
 import AnimalIcon from "@/components/spotModal/AnimalIcon";
 import { formatUploadDateTime } from "@/utils/formatDate";
 
@@ -17,7 +27,9 @@ export interface SpotCardData {
   lng?: number;
   createdAt?: string;
   date?: string;
+  isBookmarked?: boolean;
   author: {
+    userId?: string | number;
     name: string;
     avatar?: string;
   };
@@ -25,10 +37,12 @@ export interface SpotCardData {
 
 interface SpotCardProps {
   data: SpotCardData;
+  currentUserId?: string | number | null;
   animalPinMap?: Record<string, string>;
   onClose?: () => void;
   onPhotoClick?: (imgUrl: string, index: number) => void;
   activePhotoIndex?: number;
+  onBookmarkChange?: (spotId: string | number, isBookmarked: boolean) => void;
 }
 
 function toTitleCase(text: string): string {
@@ -37,14 +51,18 @@ function toTitleCase(text: string): string {
 
 export default function SpotCard({
   data,
+  currentUserId,
   animalPinMap,
   onClose,
   onPhotoClick,
   activePhotoIndex,
+  onBookmarkChange,
 }: SpotCardProps) {
   const [showAllPhotos, setShowAllPhotos] = useState(false);
   const [showAllCategories, setShowAllCategories] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
+  const [isBookmarked, setIsBookmarked] = useState(Boolean(data?.isBookmarked));
+  const [isTogglingBookmark, setIsTogglingBookmark] = useState(false);
   const [uploadTime, setUploadTime] = useState<{
     label: string;
     full: string;
@@ -54,13 +72,55 @@ export default function SpotCard({
     setAvatarError(false);
     setShowAllPhotos(false);
     setShowAllCategories(false);
-  }, [data?.id, data?.author?.avatar]);
+    setIsBookmarked(Boolean(data?.isBookmarked));
+  }, [data?.id, data?.author?.avatar, data?.isBookmarked]);
 
   useEffect(() => {
     setUploadTime(formatUploadDateTime(data?.createdAt || data?.date));
   }, [data?.createdAt, data?.date]);
 
   if (!data) return null;
+
+  // เช็กว่าเป็นโพสต์ของตัวเองหรือไม่ (ถ้าใช่ จะไม่แสดงปุ่ม Bookmark)
+  const isOwnSpot =
+    currentUserId !== undefined &&
+    currentUserId !== null &&
+    data.author?.userId !== undefined &&
+    data.author?.userId !== null &&
+    String(currentUserId) === String(data.author.userId);
+
+  async function handleToggleBookmark() {
+    if (!data.id || isTogglingBookmark || isOwnSpot) return;
+
+    const prevState = isBookmarked;
+    const nextState = !prevState;
+
+    // Optimistic UI: สลับสีทันที
+    setIsBookmarked(nextState);
+    setIsTogglingBookmark(true);
+
+    try {
+      const res = await axiosInstance.post(
+        `/api/spots/${data.id}/bookmark`,
+        {},
+        { withCredentials: true }
+      );
+      const serverState = Boolean(res.data?.isBookmarked);
+      setIsBookmarked(serverState);
+      onBookmarkChange?.(data.id, serverState);
+      toast.success(serverState ? "Saved to bookmarks" : "Removed from saved");
+    } catch (error) {
+      // คืนค่าเดิมถ้า API พัง
+      setIsBookmarked(prevState);
+      if (isAxiosError(error) && error.response?.status === 401) {
+        toast.error("Please log in to save spots");
+      } else {
+        toast.error("Failed to update bookmark");
+      }
+    } finally {
+      setIsTogglingBookmark(false);
+    }
+  }
 
   const images = data.images || [];
   const isSinglePhoto = images.length === 1;
@@ -101,7 +161,7 @@ export default function SpotCard({
         )}
       </div>
 
-      {/* Author + Upload Time (Left) + Maps Action (Right) */}
+      {/* Author + Upload Time (Left) + Bookmark & Maps Actions (Right) */}
       <div className="w-full pt-3 border-t border-border/50 flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <div className="size-9 rounded-full bg-accent text-secondary flex items-center justify-center text-sm font-semibold border border-border/60 shrink-0 overflow-hidden uppercase">
@@ -134,18 +194,41 @@ export default function SpotCard({
           </div>
         </div>
 
-        {hasCoords && (
-          <a
-            href={`https://www.google.com/maps?q=${data.lat},${data.lng}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-muted/80 hover:bg-muted text-foreground text-xs font-medium shrink-0 transition-colors"
-            title="Open in Google Maps"
-          >
-            <Navigation className="size-3.5 text-primary" />
-            <span>Maps</span>
-          </a>
-        )}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {data.id !== undefined && !isOwnSpot && (
+            <button
+              type="button"
+              onClick={handleToggleBookmark}
+              disabled={isTogglingBookmark}
+              aria-label={isBookmarked ? "Remove bookmark" : "Save spot"}
+              title={isBookmarked ? "Saved" : "Save spot"}
+              className={`inline-flex items-center justify-center size-8 rounded-full transition-colors cursor-pointer disabled:opacity-60 ${
+                isBookmarked
+                  ? "bg-primary/10 text-primary hover:bg-primary/15"
+                  : "bg-muted/80 hover:bg-muted text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Bookmark
+                className={`size-4 transition-transform active:scale-90 ${
+                  isBookmarked ? "fill-primary text-primary" : ""
+                }`}
+              />
+            </button>
+          )}
+
+          {hasCoords && (
+            <a
+              href={`https://www.google.com/maps?q=${data.lat},${data.lng}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-muted/80 hover:bg-muted text-foreground text-xs font-medium shrink-0 transition-colors"
+              title="Open in Google Maps"
+            >
+              <Navigation className="size-3.5 text-primary" />
+              <span>Maps</span>
+            </a>
+          )}
+        </div>
       </div>
 
       {/* Animal Badges */}
@@ -228,9 +311,7 @@ export default function SpotCard({
                     }
                   }}
                   className={`${
-                    isSinglePhoto
-                      ? "w-full max-h-[360px]"
-                      : "aspect-[4/5]"
+                    isSinglePhoto ? "w-full max-h-[360px]" : "aspect-[4/5]"
                   } rounded-2xl overflow-hidden bg-muted border border-border/50 relative group cursor-pointer transition-all ${
                     isSelected ? "ring-2 ring-primary/50 ring-offset-2" : ""
                   }`}

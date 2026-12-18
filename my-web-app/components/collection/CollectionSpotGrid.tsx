@@ -26,31 +26,31 @@ export default function CollectionSpotGrid({
   onOpenSpot,
 }: CollectionSpotGridProps) {
   return (
-    <section
+    <div
       aria-labelledby="collection-title"
-      className="mx-auto w-full max-w-[920px] rounded-lg bg-white p-6 shadow-md max-[360px]:px-3"
+      className="mx-auto w-full px-4 py-5 sm:px-8 sm:py-6"
     >
-      <header className="relative max-sm:grid max-sm:grid-cols-[44px_minmax(0,1fr)_44px] max-sm:items-center">
+      <header className="relative flex items-center justify-between">
         <Link
           href="/map"
           aria-label="Back to map"
-          className="inline-flex min-h-11 items-center gap-2 rounded-sm text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#526E4E] max-sm:justify-center sm:mb-5 lg:absolute lg:top-0 lg:left-0 lg:mb-0 lg:text-base"
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#526E4E]"
         >
-          <ArrowLeft aria-hidden="true" className="size-5" />
+          <ArrowLeft aria-hidden="true" className="size-4" />
           <span className="hidden sm:inline">back</span>
         </Link>
         <h1
           id="collection-title"
-          className="text-center text-[22px] font-bold tracking-tight max-sm:leading-tight sm:text-4xl lg:px-40 lg:text-[24px] lg:leading-tight"
+          className="absolute left-1/2 -translate-x-1/2 text-lg font-semibold tracking-tight text-slate-900 sm:text-xl"
         >
           Collection
         </h1>
-        <div className="mx-auto mt-2 h-px w-32 bg-[#DCDCE2] max-sm:col-span-3 sm:mt-5 sm:w-52" />
+        <div className="w-10" aria-hidden="true" />
       </header>
 
-      <div className="mx-auto mt-6 flex w-full max-w-[900px] flex-col gap-6 sm:gap-8">
-        <div className="flex w-full items-center justify-center gap-4 rounded-lg p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)] max-[360px]:gap-3 max-[360px]:px-3 sm:gap-18 sm:p-8">
-          <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#E0ECDD] text-[#526E4E] sm:size-28">
+      <div className="mx-auto mt-6 flex w-full max-w-[900px] flex-col gap-6 sm:mt-8 sm:gap-8">
+        <div className="flex w-full items-center justify-center gap-6 border-b border-slate-100 pb-6 max-[360px]:gap-4 sm:gap-12 sm:pb-8">
+          <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#E0ECDD] text-[#526E4E] ring-1 ring-black/5 sm:size-24">
             {profileSummary.avatar ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
@@ -60,39 +60,50 @@ export default function CollectionSpotGrid({
               />
             ) : (
               <User
-                className="size-8 sm:size-14"
+                className="size-8 sm:size-11"
                 strokeWidth={1.5}
                 aria-hidden="true"
               />
             )}
           </div>
-          <dl className="min-w-0 space-y-2 text-sm text-slate-900 sm:text-lg">
-            <div className="grid grid-cols-[4.25rem_minmax(0,1fr)] items-baseline gap-x-4 sm:grid-cols-[5rem_minmax(0,1fr)]">
-              <dt className="font-medium">Name</dt>
-              <dd className="break-words">{profileSummary.name}</dd>
+
+          <dl className="min-w-0 space-y-2 text-[13px] sm:space-y-2.5 sm:text-[15px]">
+            <div className="grid grid-cols-[4.75rem_minmax(0,1fr)] items-baseline gap-x-3 sm:grid-cols-[5.25rem_minmax(0,1fr)] sm:gap-x-4">
+              <dt className="text-xs font-medium text-slate-400 sm:text-sm">
+                Name
+              </dt>
+              <dd className="break-words font-semibold text-slate-900">
+                {profileSummary.name}
+              </dd>
             </div>
-            <div className="grid grid-cols-[4.25rem_minmax(0,1fr)] items-baseline gap-x-4 sm:grid-cols-[5rem_minmax(0,1fr)]">
-              <dt className="font-medium">Email</dt>
-              <dd className="[overflow-wrap:anywhere]">
+            <div className="grid grid-cols-[4.75rem_minmax(0,1fr)] items-baseline gap-x-3 sm:grid-cols-[5.25rem_minmax(0,1fr)] sm:gap-x-4">
+              <dt className="text-xs font-medium text-slate-400 sm:text-sm">
+                Email
+              </dt>
+              <dd className="[overflow-wrap:anywhere] text-slate-700">
                 {profileSummary.email}
               </dd>
             </div>
-            <div className="grid grid-cols-[4.25rem_minmax(0,1fr)] items-baseline gap-x-4 sm:grid-cols-[5rem_minmax(0,1fr)]">
-              <dt className="font-medium">Spotting</dt>
-              <dd>{profileSummary.spottingCount}</dd>
+            <div className="grid grid-cols-[4.75rem_minmax(0,1fr)] items-baseline gap-x-3 sm:grid-cols-[5.25rem_minmax(0,1fr)] sm:gap-x-4">
+              <dt className="text-xs font-medium text-slate-400 sm:text-sm">
+                Spotting
+              </dt>
+              <dd className="font-semibold tabular-nums text-[#526E4E]">
+                {profileSummary.spottingCount}
+              </dd>
             </div>
           </dl>
         </div>
 
         {collectionError ? (
-          <div className="text-center">
+          <div className="py-8 text-center">
             <p role="alert" className="text-sm text-[#AE3C32]">
               {collectionError}
             </p>
             <button
               type="button"
               onClick={onRetry}
-              className="mt-3 min-h-11 cursor-pointer rounded-md border border-[#526E4E] px-5 text-sm text-[#526E4E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#526E4E]"
+              className="mt-3 min-h-10 cursor-pointer rounded-md border border-[#526E4E] px-5 text-sm font-medium text-[#526E4E] hover:bg-[#526E4E]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#526E4E]"
             >
               Try again
             </button>
@@ -100,21 +111,24 @@ export default function CollectionSpotGrid({
         ) : spots === null ? (
           <SpotGridSkeleton />
         ) : spots.length === 0 ? (
-          <p className="text-center text-sm text-slate-600">
-            You haven’t added any spots yet.
+          <p className="py-8 text-center text-sm text-slate-500">
+            No spots found in this collection yet.
           </p>
         ) : (
           <ul
             aria-label="Spotting photos"
-            className={`grid w-full grid-cols-2 gap-px overflow-hidden rounded-sm ${spots.length >= 3 ? "sm:grid-cols-3" : ""}`}
+            className="grid w-full grid-cols-2 gap-1.5 overflow-hidden rounded-lg sm:grid-cols-3"
           >
             {spots.map((spot) => (
-              <li key={spot.id} className="overflow-hidden bg-slate-100">
+              <li
+                key={spot.id}
+                className="overflow-hidden rounded-md bg-slate-100"
+              >
                 <button
                   id={`collection-spot-${spot.id}`}
                   type="button"
                   onClick={() => onOpenSpot(spot.id)}
-                  className="relative block w-full cursor-pointer hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[#526E4E]"
+                  className="relative block w-full cursor-pointer transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[#526E4E]"
                 >
                   {spot.images.length > 0 ? (
                     /* eslint-disable-next-line @next/next/no-img-element */
@@ -136,9 +150,9 @@ export default function CollectionSpotGrid({
                     <>
                       <span
                         aria-hidden="true"
-                        className="absolute top-1 right-1 rounded p-1 text-white sm:top-2 sm:right-2"
+                        className="absolute top-2 right-2 rounded-full bg-black/45 p-1 text-white"
                       >
-                        <Images className="size-3 sm:size-4" />
+                        <Images className="size-3.5" />
                       </span>
                       <span className="sr-only">Multiple photos</span>
                     </>
@@ -149,6 +163,6 @@ export default function CollectionSpotGrid({
           </ul>
         )}
       </div>
-    </section>
+    </div>
   );
 }

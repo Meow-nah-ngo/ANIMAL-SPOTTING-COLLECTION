@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { isAxiosError } from "axios";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Bookmark, Grid3X3 } from "lucide-react";
 import { toast } from "sonner";
 import axiosInstance from "@/utils/axiosInstance";
 import { useAuth } from "@/context/AuthContext";
@@ -35,6 +35,8 @@ const MapComponent = dynamic(() => import("@/components/MapComponent"), {
 
 const ignoreMapClick = () => undefined;
 
+type CollectionTab = "my" | "saved";
+
 export default function Collection() {
   const { user } = useAuth();
   return <CollectionContent key={user?.userId ?? "guest"} />;
@@ -55,9 +57,13 @@ function CollectionContent() {
     [user],
   );
 
+  const [activeTab, setActiveTab] = useState<CollectionTab>("my");
   const [spots, setSpots] = useState<SpotPinData[] | null>(null);
+  const [savedSpots, setSavedSpots] = useState<SpotPinData[] | null>(null);
   const [collectionError, setCollectionError] = useState<string | null>(null);
+  const [savedError, setSavedError] = useState<string | null>(null);
   const [collectionCheck, setCollectionCheck] = useState(0);
+  const [savedCheck, setSavedCheck] = useState(0);
   const [selectedSpotId, setSelectedSpotId] = useState<string | null>(null);
   const [editingSpot, setEditingSpot] = useState<SpotPinData | null>(null);
   const [deletingSpot, setDeletingSpot] = useState<SpotPinData | null>(null);
@@ -72,6 +78,7 @@ function CollectionContent() {
     null,
   );
 
+  // โหลด My Spots
   useEffect(() => {
     const owner = profile;
     if (authStatus !== "member" || !owner) return;
@@ -115,6 +122,68 @@ function CollectionContent() {
     return () => controller.abort();
   }, [authStatus, profile, collectionCheck, setUser]);
 
+  // โหลด Saved Spots
+  useEffect(() => {
+    if (authStatus !== "member") return;
+
+    const controller = new AbortController();
+
+    async function loadSavedSpots() {
+      try {
+        const response = await axiosInstance.get<{
+          success: boolean;
+          data: (CollectionSpotResponse & {
+            user?: { userId?: number; username?: string; profileImage?: string };
+          })[];
+        }>("/api/collection/saved", {
+          withCredentials: true,
+          signal: controller.signal,
+        });
+
+        if (controller.signal.aborted) return;
+
+        const result = response.data;
+        if (result.success !== true || !Array.isArray(result.data)) {
+          throw new Error("Invalid saved spots response");
+        }
+
+        setSavedSpots(
+          result.data.map((spot) => {
+            const authorOwner: CollectionProfile = {
+              username: spot.user?.username || "Spotter",
+              email: "",
+              avatar: spot.user?.profileImage || "",
+            };
+            return {
+              ...toCollectionSpot(spot, authorOwner),
+              isBookmarked: true,
+              author: {
+                userId: spot.user?.userId,
+                name: authorOwner.username,
+                avatar: authorOwner.avatar,
+              },
+            } as SpotPinData;
+          }),
+        );
+        setSavedError(null);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+
+        setSavedSpots(null);
+        if (isAxiosError(error) && error.response?.status === 401) {
+          setSelectedSpotId(null);
+          setUser(null);
+          return;
+        }
+
+        setSavedError("Unable to load saved spots. Please try again.");
+      }
+    }
+
+    void loadSavedSpots();
+    return () => controller.abort();
+  }, [authStatus, savedCheck, setUser]);
+
   useLayoutEffect(() => {
     if (authStatus !== "member") return;
 
@@ -149,14 +218,18 @@ function CollectionContent() {
     setSelectedSpotId(spotId);
   }
 
+  const displayedSpots = activeTab === "my" ? spots : savedSpots;
+  const displayedError = activeTab === "my" ? collectionError : savedError;
+
   const selectedSpot =
     authStatus === "member"
-      ? spots?.find((spot) => spot.id === selectedSpotId)
+      ? displayedSpots?.find((spot) => spot.id === selectedSpotId)
       : undefined;
 
   const animalPinMap = useMemo(() => {
     const map: Record<string, string> = {};
-    spots?.forEach((spot) => {
+    const allSpots = [...(spots ?? []), ...(savedSpots ?? [])];
+    allSpots.forEach((spot) => {
       spot.animals?.forEach((animal) => {
         const key = animal.name.trim().toLowerCase();
         if (key && animal.animalImagePin) {
@@ -165,7 +238,7 @@ function CollectionContent() {
       });
     });
     return map;
-  }, [spots]);
+  }, [spots, savedSpots]);
 
   const profileSummary = {
     avatar: profile?.avatar ?? "",
@@ -313,51 +386,43 @@ function CollectionContent() {
         <MapComponent onRightClick={ignoreMapClick} />
       </div>
       <div
-        className="pointer-events-none absolute inset-0 z-10 bg-[#17251A]/20 backdrop-blur-[3px]"
+        className="pointer-events-none absolute inset-0 z-10 bg-[#17251A]/15 backdrop-blur-[2px]"
         aria-hidden="true"
       />
 
-      <div
-        ref={selectedSpot ? undefined : gridScrollRef}
-        className={`relative z-20 min-h-0 min-w-0 flex-1 px-4 pt-4 pb-24 sm:p-8 ${
-          selectedSpot
-            ? "flex overflow-hidden"
-            : authStatus !== "member"
-              ? "flex flex-col overflow-y-auto"
-              : "overflow-y-auto"
-        }`}
-      >
+      <div className="relative z-20 flex min-h-0 min-w-0 flex-1 overflow-hidden px-4 pt-4 pb-24 sm:p-8">
         {authStatus !== "member" ? (
           <section
             aria-labelledby="collection-title"
-            className="mx-auto my-auto w-full max-w-[560px] shrink-0 rounded-lg bg-white px-4 py-5 shadow-md sm:px-10 lg:px-14"
+            className="mx-auto my-auto w-full max-w-[560px] shrink-0 rounded-2xl border border-black/5 bg-white px-5 py-6 shadow-sm sm:px-10"
           >
-            <header className="relative grid grid-cols-[44px_minmax(0,1fr)_44px] items-center sm:grid-cols-[80px_minmax(0,1fr)_80px]">
+            <header className="grid grid-cols-[44px_minmax(0,1fr)_44px] items-center">
               <Link
                 href="/map"
                 aria-label="Back to map"
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-sm text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#526E4E] sm:justify-start"
+                className="inline-flex size-10 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
               >
-                <ArrowLeft aria-hidden="true" className="size-5" />
-                <span className="hidden sm:inline">back</span>
+                <ArrowLeft aria-hidden="true" className="size-4" />
               </Link>
               <h1
                 id="collection-title"
-                className="text-center text-xl font-bold leading-tight tracking-tight"
+                className="text-center text-base font-semibold tracking-tight text-slate-900"
               >
                 Collection
               </h1>
-              <div className="col-span-3 mx-auto mt-3 h-px w-52 max-w-full bg-[#DCDCE2]" />
+              <div />
             </header>
-            {authStatus === "checking" && <ProfileSkeleton />}
-            {authStatus === "guest" && <GuestProfileContent />}
+            <div className="mt-4">
+              {authStatus === "checking" && <ProfileSkeleton />}
+              {authStatus === "guest" && <GuestProfileContent />}
+            </div>
           </section>
         ) : selectedSpot ? (
           <section
             aria-label="Spotting details"
-            className="mx-auto flex min-h-0 w-full max-w-[1040px] flex-col overflow-hidden rounded-lg bg-white shadow-md"
+            className="mx-auto flex h-full min-h-0 w-full max-w-[1040px] flex-1 flex-col overflow-hidden rounded-2xl border border-black/5 bg-white shadow-sm"
           >
-            <header className="shrink-0 px-4 pt-3 sm:px-8 sm:pt-5">
+            <header className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-3 sm:px-6">
               <button
                 type="button"
                 aria-label="Back to Collection"
@@ -365,24 +430,31 @@ function CollectionContent() {
                   setPhotoViewerOpen(false);
                   setSelectedSpotId(null);
                 }}
-                className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-sm text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#526E4E] max-sm:w-11 max-sm:justify-center lg:text-base"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
               >
-                <ArrowLeft aria-hidden="true" className="size-5" />
-                <span className="hidden sm:inline">back</span>
+                <ArrowLeft aria-hidden="true" className="size-4" />
+                <span>Collection</span>
               </button>
+              <span className="text-xs font-medium uppercase tracking-wider text-slate-400">
+                {activeTab === "my" ? "My Spots" : "Saved"}
+              </span>
             </header>
             <div
               ref={detailScrollRef}
-              className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-8 sm:px-8 sm:pt-5 sm:pb-12"
+              className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-6 pb-10 sm:px-8 sm:pt-8 sm:pb-12"
             >
-              <div className="mx-auto w-full max-w-[min(30rem,65svh)] space-y-8 sm:space-y-12">
-                {spots?.map((spot) => (
+              <div className="mx-auto w-full max-w-[min(30rem,65svh)] space-y-10">
+                {displayedSpots?.map((spot) => (
                   <CollectionSpotPost
                     key={spot.id}
                     spot={spot}
                     animalPinMap={animalPinMap}
-                    onEdit={(s) => setEditingSpot(s)}
-                    onDelete={(s) => setDeletingSpot(s)}
+                    onEdit={
+                      activeTab === "my" ? (s) => setEditingSpot(s) : undefined
+                    }
+                    onDelete={
+                      activeTab === "my" ? (s) => setDeletingSpot(s) : undefined
+                    }
                     onPhotoClick={(_imgUrl, index) => {
                       setPhotoViewerImages(spot.images);
                       setInitialPhotoIndex(index);
@@ -394,17 +466,77 @@ function CollectionContent() {
             </div>
           </section>
         ) : (
-          <CollectionSpotGrid
-            profileSummary={profileSummary}
-            spots={spots}
-            collectionError={collectionError}
-            onRetry={() => {
-              setSpots(null);
-              setCollectionError(null);
-              setCollectionCheck((current) => current + 1);
-            }}
-            onOpenSpot={openSpot}
-          />
+          <section className="mx-auto flex h-full min-h-0 w-full max-w-[1040px] flex-1 flex-col overflow-hidden rounded-2xl border border-black/5 bg-white shadow-sm">
+            {/* Clean Underline Tab Bar */}
+            <div className="flex shrink-0 items-center justify-center gap-8 border-b border-slate-100 px-6">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedSpotId(null);
+                  setActiveTab("my");
+                }}
+                className={`relative inline-flex cursor-pointer items-center gap-2 py-3.5 text-sm font-medium transition-colors ${
+                  activeTab === "my"
+                    ? "text-slate-900"
+                    : "text-slate-400 hover:text-slate-600"
+                }`}
+              >
+                <Grid3X3 className="size-4" />
+                <span>My Spots</span>
+                <span className="text-xs tabular-nums text-slate-400">
+                  {spots ? spots.length : "—"}
+                </span>
+                {activeTab === "my" && (
+                  <span className="absolute right-0 bottom-0 left-0 h-0.5 rounded-full bg-[#526E4E]" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedSpotId(null);
+                  setActiveTab("saved");
+                }}
+                className={`relative inline-flex cursor-pointer items-center gap-2 py-3.5 text-sm font-medium transition-colors ${
+                  activeTab === "saved"
+                    ? "text-slate-900"
+                    : "text-slate-400 hover:text-slate-600"
+                }`}
+              >
+                <Bookmark className="size-4" />
+                <span>Saved</span>
+                <span className="text-xs tabular-nums text-slate-400">
+                  {savedSpots ? savedSpots.length : "—"}
+                </span>
+                {activeTab === "saved" && (
+                  <span className="absolute right-0 bottom-0 left-0 h-0.5 rounded-full bg-[#526E4E]" />
+                )}
+              </button>
+            </div>
+
+            <div
+              ref={gridScrollRef}
+              className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-0 sm:p-2"
+            >
+              <CollectionSpotGrid
+                profileSummary={profileSummary}
+                spots={displayedSpots}
+                collectionError={displayedError}
+                onRetry={() => {
+                  if (activeTab === "my") {
+                    setSpots(null);
+                    setCollectionError(null);
+                    setCollectionCheck((current) => current + 1);
+                  } else {
+                    setSavedSpots(null);
+                    setSavedError(null);
+                    setSavedCheck((current) => current + 1);
+                  }
+                }}
+                onOpenSpot={openSpot}
+              />
+            </div>
+          </section>
         )}
       </div>
 
