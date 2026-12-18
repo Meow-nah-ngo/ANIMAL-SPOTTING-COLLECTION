@@ -1,9 +1,9 @@
-# 🐾 Animal Spotting — Enhanced Fork
+# 🐾 Animal Spotting Collection — Enhanced Fork
 
 This repository is a forked and enhanced version of the **Animal Spotting Collection** web application. It builds upon the original codebase with a focus on **UI/UX refinement, full mobile responsiveness, cloud database migration, and production deployment**.
 
+*Original project credits: [@Kittikav1n](https://github.com/Kittikav1n), [@tungtungnumjala](https://github.com/tungtungnumjala)*
 
-cr.Kittikav1n, tungtungnumjala
 ---
 
 ## ✨ Key Enhancements & What Was Built
@@ -51,3 +51,31 @@ cr.Kittikav1n, tungtungnumjala
 1. Clone this repository and install dependencies:
    ```bash
    npm install
+   ```
+2. Create a `.env.local` file in the root directory:
+   ```env
+   NEXT_PUBLIC_API_URL=http://localhost:8000
+   ```
+   *(For production on Vercel, set `NEXT_PUBLIC_API_URL` to your deployed Render backend URL without a trailing slash.)*
+3. Run the development server:
+   ```bash
+   npm run dev
+   ```
+4. Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+### Backend Setup
+1. Navigate to the backend repository and install dependencies:
+   ```bash
+   npm install
+   ```
+2. Configure your `.env` file with your TiDB/MySQL `DATABASE_URL`, CORS origin, and Cloudflare R2 storage credentials.
+3. Generate the Prisma client and start the server:
+   ```bash
+   npx prisma generate
+   npm run dev
+   ```
+
+---
+
+## 🙏 Credits
+Based on the original **Animal Spotting Collection** project by **Kittikav1n** and **tungtungnumjala**, forked and further developed for improved responsiveness, UI/UX consistency, and cloud deployment.
