@@ -27,7 +27,6 @@ const MapComponent = dynamic(() => import("@/components/MapComponent"), {
   loading: () => <MapSkeleton />,
 });
 
-
 interface ExtendedAnimalOption extends AnimalCategoryOption {
   animalId?: number;
 }
@@ -145,9 +144,7 @@ export default function Home() {
 
   // แปลงข้อมูลดิบจาก Backend ให้ตรงกับ SpotPinData
   const mapRawSpotToPinData = (
-    // ข้อมูลจาก bn
     raw: any,
-    // Dictionary (animals, pinName)
     pinLookup: Record<string, string>,
   ): SpotPinData => {
     const lat = Number(raw.lat ?? raw.latitude ?? raw.spotLat);
@@ -170,7 +167,6 @@ export default function Home() {
           .filter(Boolean)
       : [];
 
-    // ดึงข้อมูลผู้โพสต์ (ถ้าตรงกับ user ที่ล็อกอินอยู่ ให้ใช้ข้อมูลจาก AuthContext สำรองหาก Backend ไม่ได้ส่ง avatar มา)
     const rawUser = raw.user || {};
     const isCurrentUser =
       user &&
@@ -203,7 +199,7 @@ export default function Home() {
       pinName: firstPin,
       images,
       photoUrl: images[0] || "",
-      createdAt: raw.createdAt || raw.created_at || "", 
+      createdAt: raw.createdAt || raw.created_at || "",
       date: raw.date || "",
       author: {
         name:
@@ -220,12 +216,10 @@ export default function Home() {
   };
 
   useEffect(() => {
-    // เอาไว้เช็คตอนเราเปลี่ยนหน้า ให้การทำงานเเบบ asynchronus ไม่ต้องเอามา update state
     let isMounted = true;
     setIsSyncing(true);
     const loadData = async () => {
       try {
-        // 1. ดึงข้อมูลสัตว์และ animalImagePin จาก Backend (GET /api/animals)
         const animalRes = await cachedGet("/api/animals");
         const rawAnimals = animalRes.data?.data || animalRes.data || [];
 
@@ -238,7 +232,6 @@ export default function Home() {
           }),
         );
 
-        // dictionary for pin
         const pinLookup: Record<string, string> = {};
         formattedAnimals.forEach((a) => {
           pinLookup[a.id] = a.pinName || "ph:question";
@@ -248,7 +241,6 @@ export default function Home() {
           setBackendAnimals(formattedAnimals);
         }
 
-        // 2. ดึงข้อมูล Spots ทั้งหมด (GET /api/spots)
         const spotRes = await axiosInstance.get("/api/spots");
         const rawSpots = spotRes.data?.data || spotRes.data || [];
         console.log("rawSpotted: ", rawSpots);
@@ -270,24 +262,24 @@ export default function Home() {
     };
     loadData();
     return () => {
-      // ตอนที่เปลี่ยนหน้าก็จะเข้ามาเปลี่ยน isMounted return ก่อนเปลี่ยนหน้าทิ้ง
       isMounted = false;
     };
   }, []);
 
-  // รายการหมวดหมู่สัตว์ที่เอาไปเเสดงเป็น badge
+  const toTitleCase = (s: string) =>
+    s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+
   const dynamicFilterChips: AnimalChipItem[] = useMemo(() => {
     const topAnimals: AnimalChipItem[] = backendAnimals
       .slice(0, 5)
       .map((a: any) => ({
         id: a.name,
-        label: a.name.toUpperCase(),
+        label: toTitleCase(a.name),
         pinName: a.pinName,
       }));
-    return [{ id: "ALL", label: "ALL" }, ...topAnimals];
+    return [{ id: "ALL", label: "All" }, ...topAnimals];
   }, [backendAnimals]);
 
-  // Map ชื่อสัตว์ -> รหัส pinName จาก Database สำหรับใช้แสดงไอคอนบนหมุดแผนที่
   const animalPinMap = useMemo(() => {
     const map: Record<string, string> = {};
     backendAnimals.forEach((a: any) => {
@@ -305,54 +297,36 @@ export default function Home() {
   const filteredSpots = useMemo(() => {
     return spots
       .filter((spot) => {
-        // เก็บ cat ใน spot ลงตัวเเปร
         const spotCats = Array.isArray(spot.category)
           ? spot.category.map((c) => c.toLowerCase())
           : [String(spot.category).toLowerCase()];
 
-        // 1. Drawer Multi-select Filter
         if (selectedCategories.length > 0) {
-          // return boolean มัน matches กับ ใน drawer ซักตัวมั้ย
           const matchesDrawer = selectedCategories.some((sel) =>
             spotCats.includes(sel.toLowerCase()),
           );
           if (!matchesDrawer) return false;
         }
-        // 2. Chip Filter (e.g. "Cat", "Dog")
         if (activeAnimal !== "ALL") {
-          // มัน match กับใน badge มั้ย
           const chipCat = activeAnimal.trim().toLowerCase();
           if (!spotCats.includes(chipCat)) return false;
-        }
-
-        // 3. Search query
-        if (search.trim()) {
-          const q = search.toLowerCase();
-          const matchesTitle = spot.title.toLowerCase().includes(q);
-          const matchesDesc = spot.description.toLowerCase().includes(q);
-          const matchesAuthor = spot.author.name.toLowerCase().includes(q);
-          if (!matchesTitle && !matchesDesc && !matchesAuthor) return false;
         }
         return true;
       })
       .map((spot) => {
-        // เก็บ category ใน spots เป็น array
         const cats = Array.isArray(spot.category)
           ? spot.category
           : [spot.category];
         const filteredCats = cats.filter((cat) => {
-          // cat ใน spot
           const lower = cat.toLowerCase();
           if (
             activeAnimal !== "ALL" &&
-            // ไม่ตรงกับ badge filter
             lower !== activeAnimal.trim().toLowerCase()
           ) {
             return false;
           }
           if (
             selectedCategories.length > 0 &&
-            // ถ้ามันไม่มีตัวไหนใน catspot ที่เท่ากับใน drawerCat เลยก้ false
             !selectedCategories.some((sel) => sel.toLowerCase() === lower)
           ) {
             return false;
@@ -360,14 +334,12 @@ export default function Home() {
           return true;
         });
         return {
-          // คืน spot ที่ตรงตาม filter เเละ 
           ...spot,
           category: filteredCats.length > 0 ? filteredCats : cats,
         };
       });
-  }, [spots, search, activeAnimal, selectedCategories]);
+  }, [spots, activeAnimal, selectedCategories]);
 
-  // ทำงานเมื่อ Double-click บนแผนที่เพื่อเปิด Modal สร้าง Spot
   const handleMapDoubleClick = (lat: number, lng: number, address: string) => {
     if (!user) {
       toast.error("Please log in before creating a spot.");
@@ -379,6 +351,7 @@ export default function Home() {
   };
 
   const handleSelectSpot = (spot: SpotPinData) => {
+    setIsFilterDrawerOpen(false);
     setSelectedSpot(spot);
     setSelectedCategory(
       Array.isArray(spot.category) ? spot.category[0] : spot.category,
@@ -387,8 +360,28 @@ export default function Home() {
   };
 
   const handleSelectCategory = (category: string) => {
+    setIsFilterDrawerOpen(false);
     setSelectedCategory(category);
     setShowSpotCard(true);
+  };
+
+  const handleToggleFilterDrawer = () => {
+    setIsFilterDrawerOpen((prev) => {
+      const next = !prev;
+      if (next && typeof window !== "undefined" && window.innerWidth < 768) {
+        setShowSpotCard(false);
+        setPhotoViewerOpen(false);
+      }
+      return next;
+    });
+  };
+
+  const handleSearchOpenChange = (open: boolean) => {
+    if (open && typeof window !== "undefined" && window.innerWidth < 768) {
+      setShowSpotCard(false);
+      setPhotoViewerOpen(false);
+      setIsFilterDrawerOpen(false);
+    }
   };
 
   const handleOpenPhotoViewer = (photoUrl: string, index = 0) => {
@@ -425,7 +418,6 @@ export default function Home() {
         : undefined;
 
     try {
-      // ทยอยขอ Presigned URL และอัปโหลดรูปขึ้น R2 ทีละ 4 รูป
       const uploadedPhotoUrls: string[] = [];
       const batchSize = 4;
 
@@ -468,20 +460,16 @@ export default function Home() {
         uploadedPhotoUrls.push(...batchUrls);
       }
 
-      // 2. เตรียมอาเรย์ของ animalId สำหรับส่งให้ Backend
       const mappedAnimals = newSpotData.animals
         .map((a: any) => {
-          // เก็บเป็น object
           if (a.animalId) return { animalId: a.animalId };
           const found = backendAnimals.find(
             (ba) => ba.name.toLowerCase() === a.name.toLowerCase(),
           );
           return found?.animalId ? { animalId: found.animalId } : null;
         })
-        // ตัดค่า null, undefined
         .filter(Boolean);
 
-      // axios เเปลง obj ให้เปลี่ยนเป็น json.stringify เเล้วส่งไป bn เเปะ header Content-Type: application/json ให้พร้อม
       const response = await axiosInstance.post("/api/spots", {
         title: finalTitle,
         description: newSpotData.description,
@@ -492,9 +480,7 @@ export default function Home() {
         animals: mappedAnimals,
         date: newSpotData.date ? newSpotData.date.toISOString() : null,
       });
-      // หากเราไม่มี axios ต้องเเปลง json กลับมาเป็น obj ผ่าน res.json ก่อน
       const rawCreated = response.data?.data || response.data;
-      // format spots จาก bn เตรียมส่งไป pin
       const createdSpot = mapRawSpotToPinData(
         {
           ...rawCreated,
@@ -511,7 +497,6 @@ export default function Home() {
       setShowSpotCard(true);
       toast.success(response.data?.message || "Spot created successfully!");
     } catch (err) {
-      // error ผ่าน axios เป็น status ผ่าน bn
       if (isAxiosError(err) && err.response?.status === 401) {
         setUser(null);
         toast.error("Session expired. Please log in again.");
@@ -519,9 +504,7 @@ export default function Home() {
       }
       if (isAxiosError(err) && err.response?.data?.message) {
         toast.error(err.response.data.message);
-      }
-      // ถ้ามันเป็น error ที่มาจาก js เอง ไม่เกี่ยวกับ api
-      else if (err instanceof Error && err.message.includes("R2")) {
+      } else if (err instanceof Error && err.message.includes("R2")) {
         toast.error(
           "Image upload to Cloudflare R2 failed. Check CORS/R2 settings.",
         );
@@ -535,7 +518,8 @@ export default function Home() {
   return (
     <main className="flex flex-1 flex-col h-full w-full relative overflow-hidden">
       {/* 1. Top Bar */}
-        <div className="absolute top-4 left-4 right-4 z-30 flex items-center justify-between gap-2.5 pointer-events-none animate-float-down">        <div className="flex items-center gap-2.5 pointer-events-auto flex-1 min-w-0 md:flex-initial">
+      <div className="absolute top-3 left-3 right-3 md:top-5 md:left-5 md:right-5 z-30 flex items-center justify-between gap-2 md:gap-3.5 pointer-events-none animate-float-down">
+        <div className="flex items-center gap-2 md:gap-3.5 pointer-events-auto flex-1 min-w-0 md:flex-initial">
           <SearchBar
             value={search}
             onChange={setSearch}
@@ -550,7 +534,8 @@ export default function Home() {
             animalItems={dynamicFilterChips}
             activeAnimal={activeAnimal}
             onSelectAnimal={setActiveAnimal}
-            onFilterClick={() => setIsFilterDrawerOpen((prev) => !prev)}
+            onFilterClick={handleToggleFilterDrawer}
+            onOpenChange={handleSearchOpenChange}
             userCenter={mapCenter ?? userLocation}
           />
           <div className="hidden md:block">
@@ -564,7 +549,7 @@ export default function Home() {
 
         <div className="pointer-events-auto shrink-0 hidden md:block">
           <FilterDropdown
-            onClick={() => setIsFilterDrawerOpen((prev) => !prev)}
+            onClick={handleToggleFilterDrawer}
             selectedCount={selectedCategories.length}
           />
         </div>
@@ -582,12 +567,12 @@ export default function Home() {
       />
 
       {/* 2. Desktop Split View */}
-        {showSpotCard && selectedSpot && (
-          <div className="absolute top-20 left-4 right-4 bottom-6 z-20 hidden md:flex items-start gap-3 pointer-events-none">
-            <div
-              key={selectedSpot.id}
-              className="pointer-events-auto shrink-0 animate-card-pop"
-            >
+      {showSpotCard && selectedSpot && (
+        <div className="absolute top-24 left-5 right-5 bottom-6 z-20 hidden md:flex items-start gap-4 pointer-events-none">
+          <div
+            key={selectedSpot.id}
+            className="pointer-events-auto shrink-0 animate-card-pop"
+          >
             <SpotCard
               data={selectedSpot}
               animalPinMap={animalPinMap}
@@ -634,7 +619,11 @@ export default function Home() {
 
       {/* 5. Interactive Leaflet Map */}
       <div className="flex-1 w-full relative h-full">
-        <div className="absolute bottom-24 right-4 z-20 pointer-events-auto">
+        <div
+          className={`absolute top-24 right-5 md:top-auto md:bottom-40 md:right-5 z-20 pointer-events-auto ${
+            showSpotCard || isFilterDrawerOpen ? "hidden md:block" : ""
+          }`}
+        >
           <MapFloatingControls
             onLocateMe={handleLocateMe}
             isLocating={isLocating}

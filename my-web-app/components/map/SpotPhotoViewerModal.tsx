@@ -55,7 +55,7 @@ export default function SpotPhotoViewerModal({
 
   const modalContent = (
     <div
-      className="fixed inset-0 z-[9999] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-[60] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4"
       onClick={onClose}
     >
       {/* ปุ่มปิดมุมขวาบน */}

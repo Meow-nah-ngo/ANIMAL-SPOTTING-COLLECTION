@@ -328,8 +328,9 @@ export default function SpotModal({
     // เมื่อเกิด onopenchange ใน dialog ส่ง false มาทำ handleOpenChange(ตัวดัก listener ในการปิด) ต่อ
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent
+        overlayClassName="z-[60]"
         className={`
-            flex flex-col bg-card shadow-2xl overflow-hidden outline-none duration-100
+            z-[60] flex flex-col bg-card shadow-2xl overflow-hidden outline-none duration-100
             fixed inset-0 h-dvh w-full max-w-none rounded-none p-4 translate-x-0 translate-y-0
             md:inset-auto md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2
             md:h-auto md:max-h-[90dvh] md:max-w-[700px] md:rounded-2xl md:p-6

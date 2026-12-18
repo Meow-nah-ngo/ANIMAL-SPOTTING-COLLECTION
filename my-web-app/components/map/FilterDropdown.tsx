@@ -1,35 +1,48 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, SlidersHorizontal } from "lucide-react";
 
 interface FilterDropdownProps {
-  label?: string;
-  onClick?: () => void;
+  onClick: () => void;
   selectedCount?: number;
+  label?: string;
 }
 
 export default function FilterDropdown({
-  label = "Filter by Animal",
   onClick,
   selectedCount = 0,
+  label = "Filter by Animal",
 }: FilterDropdownProps) {
+  const isActive = selectedCount > 0;
+
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`relative z-10 flex items-center gap-2 px-4 py-2 rounded-full border shadow-sm text-xs md:text-sm font-medium transition-all cursor-pointer  ${
-        selectedCount > 0
-          ? "bg-card border-secondary/40 text-foreground dark:bg-secondary/25 dark:border-secondary/60 dark:text-secondary-foreground"
-          : "bg-card text-foreground border-border hover:border-secondary/40 transition-all dark:bg-secondary/10 dark:text-secondary-foreground dark:border-secondary/40 dark:hover:bg-secondary/20"
+      className={`group inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full text-sm font-medium whitespace-nowrap shrink-0 transition-all duration-200 active:scale-95 cursor-pointer ui-surface border ${
+        isActive
+          ? "bg-primary text-primary-foreground border-primary/80"
+          : "bg-card/90 backdrop-blur-sm text-foreground border-border/70 hover:bg-accent hover:text-accent-foreground"
       }`}
     >
+      <SlidersHorizontal
+        className={`size-4 shrink-0 transition-transform duration-200 ${
+          isActive ? "text-primary-foreground" : "text-primary"
+        }`}
+      />
       <span>{label}</span>
+
       {selectedCount > 0 && (
-        <span className="size-5 rounded-full bg-secondary text-secondary-foreground text-[10px] font-bold flex items-center justify-center">
+        <span className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-primary-foreground/20 text-primary-foreground text-xs font-semibold">
           {selectedCount}
         </span>
       )}
-      <ChevronDown className="size-4 text-muted-foreground" />
+
+      <ChevronDown
+        className={`size-4 shrink-0 opacity-70 transition-transform duration-200 group-hover:translate-y-0.5 ${
+          isActive ? "text-primary-foreground" : "text-muted-foreground"
+        }`}
+      />
     </button>
   );
 }

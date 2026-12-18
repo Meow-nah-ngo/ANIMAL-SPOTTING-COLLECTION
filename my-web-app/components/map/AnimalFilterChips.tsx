@@ -15,10 +15,12 @@ interface AnimalFilterChipsProps {
 }
 
 export default function AnimalFilterChips({
-  items = [{ id: "ALL", label: "ALL" }],
+  items = [{ id: "ALL", label: "All" }],
   activeItem = "ALL",
   onSelect,
 }: AnimalFilterChipsProps) {
+  const toTitleCase = (s: string) =>
+    s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
   const currentActive = (activeItem || "ALL").toLowerCase();
 
   const handleSelect = (id: string) => {
@@ -31,7 +33,7 @@ export default function AnimalFilterChips({
 
   return (
     <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
-      {items.map((rawItem, idx) => {
+      {items.map((rawItem) => {
         const item: AnimalChipItem =
           typeof rawItem === "string"
             ? { id: rawItem, label: rawItem }
@@ -44,26 +46,23 @@ export default function AnimalFilterChips({
             key={item.id}
             type="button"
             onClick={() => handleSelect(item.id)}
-            style={{ animationDelay: `${idx * 40}ms` }}
-            className={`group animate-float-down inline-flex items-center gap-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-all duration-200 active:scale-95 cursor-pointer ${
-              item.pinName ? "pl-2 pr-3.5 py-1.5" : "px-4 py-1.5"
+            className={`animate-float-down inline-flex items-center gap-1.5 md:gap-2 rounded-full text-xs md:text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-200 cursor-pointer ${
+              item.pinName
+                ? "pl-2 pr-3 md:pl-2.5 md:pr-4 py-1.5 md:py-2"
+                : "px-3.5 md:px-5 py-1.5 md:py-2"
             } ${
               isActive
-                ? "bg-primary text-primary-foreground shadow-sm scale-[1.03]"
-                : "bg-card/90 backdrop-blur-sm text-foreground hover:bg-accent hover:text-accent-foreground border border-border/70"
+                ? "bg-primary text-primary-foreground ui-surface border border-primary/80"
+                : "bg-card/90 backdrop-blur-sm text-foreground hover:bg-accent hover:text-accent-foreground border border-border/70 ui-surface"
             }`}
           >
             {item.pinName && (
               <AnimalIcon
                 pinName={item.pinName}
-                className={`size-4 shrink-0 transition-transform duration-200 ${
-                  isActive
-                    ? "scale-110 -rotate-6"
-                    : "group-hover:scale-125 group-hover:-rotate-6"
-                }`}
+                className="size-3.5 md:size-4.5 shrink-0"
               />
             )}
-            <span>{item.label}</span>
+            <span>{toTitleCase(item.label)}</span>
           </button>
         );
       })}

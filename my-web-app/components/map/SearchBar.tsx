@@ -21,17 +21,12 @@ interface SearchBarProps {
   onFilterClick?: () => void;
   recentSearches?: LocationSearchResult[];
   userCenter?: { lat: number; lng: number } | null;
+  onOpenChange?: (open: boolean) => void;
 }
 
 const STORAGE_KEY = "animal_spotting_recent_locations_v2";
-
-// Fallback default center (KMUTT Bangmod)
 const DEFAULT_CENTER = { lat: 13.651028246362888, lng: 100.49416681954621 };
-
-// Thailand bounding box for Photon: minLon,minLat,maxLon,maxLat
 const THAILAND_BBOX = "97.2,5.4,105.8,20.6";
-
-// In-memory query cache for instant repeat/backspace searches
 const queryCache = new Map<string, LocationSearchResult[]>();
 
 function getDistanceKm(
@@ -64,8 +59,13 @@ export default function SearchBar({
   onFilterClick,
   recentSearches: propRecentSearches,
   userCenter: propUserCenter,
+  onOpenChange,
 }: SearchBarProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const updateOpen = (next: boolean) => {
+    setIsOpen(next);
+    onOpenChange?.(next);
+  };
   const [recentSearches, setRecentSearches] = useState<LocationSearchResult[]>(
     propRecentSearches || []
   );
@@ -74,7 +74,6 @@ export default function SearchBar({
   const userCenter = propUserCenter ?? DEFAULT_CENTER;
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Load recent searches from LocalStorage
   useEffect(() => {
     if (propRecentSearches) {
       setRecentSearches(propRecentSearches);
@@ -91,21 +90,19 @@ export default function SearchBar({
     }
   }, [propRecentSearches]);
 
-  // Close dropdown on outside click
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (
         containerRef.current &&
         !containerRef.current.contains(e.target as Node)
       ) {
-        setIsOpen(false);
+        updateOpen(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Fast autocomplete search (Cache -> Photon API -> sort close to far)
   useEffect(() => {
     const query = value.trim();
     if (!isOpen || query.length < 2) {
@@ -128,7 +125,6 @@ export default function SearchBar({
     const timer = setTimeout(async () => {
       setIsSearching(true);
       try {
-        // Photon is optimized for fast autocomplete with native proximity bias
         const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(
           query
         )}&lat=${userCenter.lat}&lon=${
@@ -163,8 +159,6 @@ export default function SearchBar({
         setSuggestions(mapped);
       } catch (err: any) {
         if (err.name === "AbortError") return;
-
-        // Fallback to Nominatim if Photon is unavailable
         try {
           const offset = 0.5;
           const viewbox = `${userCenter.lng - offset},${
@@ -220,8 +214,7 @@ export default function SearchBar({
 
   const handleRemoveRecent = (e: React.MouseEvent, name: string) => {
     e.stopPropagation();
-    const updated = recentSearches.filter((s) => s.name !== name);
-    saveRecentSearches(updated);
+    saveRecentSearches(recentSearches.filter((s) => s.name !== name));
   };
 
   const handleClearAllRecent = (e: React.MouseEvent) => {
@@ -235,13 +228,14 @@ export default function SearchBar({
 
     onChange?.(shortName);
     onSelectLocation?.(cleanLoc);
-    setIsOpen(false);
+    updateOpen(false);
 
-    const updated = [
-      cleanLoc,
-      ...recentSearches.filter((s) => s.name !== shortName),
-    ].slice(0, 6);
-    saveRecentSearches(updated);
+    saveRecentSearches(
+      [cleanLoc, ...recentSearches.filter((s) => s.name !== shortName)].slice(
+        0,
+        6
+      )
+    );
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -251,47 +245,38 @@ export default function SearchBar({
   };
 
   return (
-    <div ref={containerRef} className="relative w-full md:w-80 z-30">
+    <div ref={containerRef} className="relative w-full md:w-[430px] z-30">
       {/* Search Input Box */}
       <div
-        className={`flex items-center bg-card border border-border px-4 py-2.5 gap-3 shadow-md ${
+        className={`flex items-center h-11 md:h-12 bg-card border border-border/70 px-3.5 md:px-4 gap-2.5 ui-surface transition-colors ${
           isOpen
             ? "rounded-t-2xl rounded-b-none border-b-border/40"
             : "rounded-full"
         }`}
       >
-        {/* Mobile Filter Button */}
-        <div className="flex items-center gap-2.5 shrink-0 md:hidden">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onFilterClick?.();
-            }}
-            className="text-[#c85a42] hover:opacity-80 cursor-pointer flex items-center justify-center"
-            aria-label="Filter"
-          >
-            <Filter className="size-4 stroke-[2.2]" />
-          </button>
-          <div className="h-4 w-[1px] bg-border" />
-        </div>
+        {/* Left Search / Loading Icon */}
+        {isSearching ? (
+          <Loader2 className="size-4 md:size-4.5 text-primary animate-spin shrink-0" />
+        ) : (
+          <Search className="size-4 md:size-4.5 text-muted-foreground shrink-0" />
+        )}
 
         {/* Input */}
         <input
           type="text"
           value={value}
-          onFocus={() => setIsOpen(true)}
+          onFocus={() => updateOpen(true)}
           onKeyDown={handleKeyDown}
           onChange={(e) => {
             onChange?.(e.target.value);
-            if (!isOpen) setIsOpen(true);
+            if (!isOpen) updateOpen(true);
           }}
           placeholder={placeholder}
-          className="flex-1 bg-transparent text-sm font-light text-foreground placeholder:font-light placeholder:text-muted-foreground/60 outline-none min-w-0"
+          className="flex-1 bg-transparent text-sm md:text-base font-normal text-foreground placeholder:font-normal placeholder:text-muted-foreground/75 outline-none min-w-0"
         />
 
-        {/* Clear button or Search / Loading Icon */}
-        {value ? (
+        {/* Clear Button */}
+        {value && (
           <button
             type="button"
             aria-label="Clear search"
@@ -299,20 +284,32 @@ export default function SearchBar({
               onChange?.("");
               setSuggestions([]);
             }}
-            className="text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
+            className="text-muted-foreground hover:text-foreground size-7 flex items-center justify-center rounded-full hover:bg-muted/80 cursor-pointer shrink-0"
           >
             <X className="size-4" />
           </button>
-        ) : isSearching ? (
-          <Loader2 className="size-4 text-primary animate-spin shrink-0" />
-        ) : (
-          <Search className="size-4 text-primary shrink-0 hidden md:block" />
         )}
+
+        {/* Mobile Filter Button (ขวาสุด แยกด้วยเส้นคั่นบาง ๆ) */}
+        <div className="flex items-center gap-2 shrink-0 md:hidden">
+          <div className="h-5 w-px bg-border/80" />
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onFilterClick?.();
+            }}
+            className="text-primary hover:bg-accent size-8 -mr-1.5 rounded-full cursor-pointer flex items-center justify-center transition-colors"
+            aria-label="Filter"
+          >
+            <Filter className="size-4 stroke-[2.2]" />
+          </button>
+        </div>
       </div>
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute top-full left-0 right-0 bg-card border border-t-0 border-border rounded-b-2xl shadow-xl z-50 overflow-hidden p-3 flex flex-col gap-3">
+        <div className="absolute top-full left-0 right-0 bg-card border border-t-0 border-border/70 rounded-b-2xl ui-surface z-40 overflow-hidden p-3 flex flex-col gap-3">
           {/* Mobile Quick Filter Chips */}
           <div className="w-full overflow-x-auto no-scrollbar md:hidden">
             <AnimalFilterChips
@@ -322,7 +319,7 @@ export default function SearchBar({
             />
           </div>
 
-          {/* 1. Search results (cached + sorted close -> far) */}
+          {/* 1. Search results */}
           {value.trim().length >= 2 && (
             <div className="flex flex-col gap-1">
               <span className="text-xs font-medium text-muted-foreground px-2 pt-1">
@@ -342,7 +339,7 @@ export default function SearchBar({
                       className="flex items-start gap-2.5 px-2 py-2.5 hover:bg-muted/50 rounded-xl cursor-pointer group"
                     >
                       <MapPin className="size-4 text-primary shrink-0 mt-0.5" />
-                      <span className="text-xs sm:text-sm text-foreground/90 line-clamp-2 font-light group-hover:text-foreground">
+                      <span className="text-xs sm:text-sm text-foreground/90 line-clamp-2 font-normal group-hover:text-foreground">
                         {loc.name}
                       </span>
                     </div>
@@ -377,7 +374,7 @@ export default function SearchBar({
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <Clock className="size-3.5 text-muted-foreground shrink-0 group-hover:text-foreground" />
-                      <span className="text-xs sm:text-sm text-foreground/90 truncate font-light group-hover:text-foreground">
+                      <span className="text-xs sm:text-sm text-foreground/90 truncate font-normal group-hover:text-foreground">
                         {item.name}
                       </span>
                     </div>

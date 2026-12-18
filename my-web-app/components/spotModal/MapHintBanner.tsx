@@ -3,64 +3,51 @@
 import { useState, useEffect } from "react";
 import { Lightbulb, X } from "lucide-react";
 
-const STORAGE_KEY = "has_seen_map_hint";
-const FADE_MS = 300;
+const HINT_DISMISSED_KEY = "animal_spotting_hint_dismissed_v1";
 
 export default function MapHintBanner() {
-  const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
 
-  // ปิดเมื่อกดกากบาทเท่านั้น แล้วจำค่าไว้
-  const dismiss = () => {
-    setVisible(false);
-    try {
-      localStorage.setItem(STORAGE_KEY, "true");
-    } catch {}
-    setTimeout(() => setMounted(false), FADE_MS);
-  };
-
   useEffect(() => {
-    let seen = false;
     try {
-      seen = localStorage.getItem(STORAGE_KEY) === "true";
-    } catch {}
-    if (seen) return;
-
-    setMounted(true);
-    const showTimer = setTimeout(() => setVisible(true), 50);
-    return () => clearTimeout(showTimer);
+      const dismissed = sessionStorage.getItem(HINT_DISMISSED_KEY);
+      if (!dismissed) setVisible(true);
+    } catch {
+      setVisible(true);
+    }
   }, []);
 
-  if (!mounted) return null;
+  const handleClose = () => {
+    setVisible(false);
+    try {
+      sessionStorage.setItem(HINT_DISMISSED_KEY, "1");
+    } catch {
+      // ignore
+    }
+  };
+
+  if (!visible) return null;
 
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      className={`
-        pointer-events-none absolute inset-x-0 top-20 z-[1000]
-        flex justify-center px-4
-        transition-all duration-300 ease-out
-        ${visible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-2"}
-      `}
-    >
-      <div className="pointer-events-auto flex max-w-md items-center gap-3 rounded-2xl border border-black/5 bg-white/95 py-2.5 pl-3 pr-2 shadow-[0_8px_30px_rgba(0,0,0,0.12)] backdrop-blur-md">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-500">
-          <Lightbulb className="h-4 w-4" strokeWidth={2.2} />
+    <div className="fixed top-16 md:top-20 left-3 right-3 md:left-1/2 md:right-auto md:-translate-x-1/2 z-20 flex justify-center pointer-events-none">
+      <div className="pointer-events-auto inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-card/95 backdrop-blur-sm border border-border/70 ui-surface text-xs md:text-sm text-foreground max-w-full">
+        <Lightbulb className="size-4 text-amber-500 shrink-0" />
+        <span className="truncate">
+          <span className="font-semibold">Tip:</span>{" "}
+          <span className="hidden sm:inline">
+            Double-Click on the map to add new spot.
+          </span>
+          <span className="sm:hidden">
+            Tap &amp; hold on the map to add a spot.
+          </span>
         </span>
-
-        <p className="text-sm leading-snug text-neutral-600">
-          <span className="font-semibold text-neutral-900">Tip</span>
-          <span className="mx-1.5 text-neutral-300">|</span>
-          Double-Click on the map to add new spot.
-        </p>
-
         <button
-          onClick={dismiss}
-          aria-label="ปิดคำแนะนำ"
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700"
+          type="button"
+          onClick={handleClose}
+          aria-label="Close tip"
+          className="size-7 -mr-1.5 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0 cursor-pointer"
         >
-          <X className="h-4 w-4" />
+          <X className="size-4" />
         </button>
       </div>
     </div>

@@ -20,6 +20,10 @@ interface AnimalFilterDrawerProps {
   options?: AnimalCategoryOption[];
 }
 
+function toTitleCase(text: string): string {
+  return text.toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
 export default function AnimalFilterDrawer({
   isOpen,
   onClose,
@@ -92,7 +96,7 @@ export default function AnimalFilterDrawer({
       {/* Backdrop for mobile */}
       <div
         onClick={onClose}
-        className="fixed inset-0 bg-black/40 backdrop-blur-[2px] z-40 md:hidden animate-in fade-in duration-200"
+        className="fixed inset-0 bg-black/40 backdrop-blur-[2px] z-50 md:hidden animate-in fade-in duration-200"
       />
 
       {/* Filter Panel */}
@@ -100,12 +104,9 @@ export default function AnimalFilterDrawer({
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        className={`fixed z-50 bg-card text-foreground shadow-2xl border border-border transition-all duration-300 ease-out flex flex-col ${
-          `left-0 right-0 bottom-0 rounded-t-3xl p-3 md:left-auto md:bottom-auto ${
-            mobileHeight === "half" ? "h-[54vh]" : "h-[86vh]"
-          } ` +
-          "md:top-20 md:right-4 md:w-[330px] md:h-[420px] md:rounded-3xl animate-in fade-in zoom-in-95"
-        }`}
+        className={`fixed z-50 bg-card text-foreground ui-surface border border-border/70 transition-all duration-300 ease-out flex flex-col left-0 right-0 bottom-0 rounded-t-3xl p-4 md:left-auto md:bottom-auto ${
+          mobileHeight === "half" ? "h-[54vh]" : "h-[86vh]"
+        } md:top-20 md:right-4 md:w-[330px] md:h-[420px] md:rounded-3xl animate-in fade-in zoom-in-95`}
       >
         {/* Mobile drag handle button */}
         <button
@@ -137,7 +138,7 @@ export default function AnimalFilterDrawer({
             <button
               type="button"
               onClick={onClose}
-              className="text-xs font-bold text-secondary-foreground bg-secondary hover:bg-secondary/90 px-3.5 py-1.5 rounded-full transition-colors cursor-pointer shadow-xs"
+              className="text-xs font-semibold text-secondary-foreground bg-secondary hover:bg-secondary/90 px-3.5 py-1.5 rounded-full transition-colors cursor-pointer"
             >
               Done
             </button>
@@ -146,7 +147,7 @@ export default function AnimalFilterDrawer({
 
         {/* Search input */}
         <div className="my-2.5 relative shrink-0">
-          <div className="flex items-center bg-muted/60 rounded-xl px-5 py-2 gap-2 border border-border/50">
+          <div className="flex items-center bg-muted/60 rounded-xl px-4 py-2 gap-2 border border-border/50">
             <Search className="size-4 text-muted-foreground shrink-0" />
             <input
               type="text"
@@ -160,6 +161,7 @@ export default function AnimalFilterDrawer({
                 type="button"
                 onClick={() => setSearch("")}
                 className="text-muted-foreground hover:text-foreground cursor-pointer"
+                aria-label="Clear search"
               >
                 <X className="size-3.5" />
               </button>
@@ -199,10 +201,13 @@ export default function AnimalFilterDrawer({
                   {/* Animal Iconify icon + Name */}
                   <div className="flex items-center gap-2.5">
                     <div className="size-7.5 rounded-full bg-accent text-secondary flex items-center justify-center shrink-0">
-                      <AnimalIcon pinName={iconCode} className="w-4 h-4 text-current" />
+                      <AnimalIcon
+                        pinName={iconCode}
+                        className="w-4 h-4 text-current"
+                      />
                     </div>
-                    <span className="font-bold text-xs tracking-wider uppercase">
-                      {opt.name}
+                    <span className="font-medium text-xs text-foreground">
+                      {toTitleCase(opt.name)}
                     </span>
                   </div>
 
@@ -210,7 +215,7 @@ export default function AnimalFilterDrawer({
                   <div
                     className={`size-4.5 rounded flex items-center justify-center border transition-all ${
                       isSelected
-                        ? "bg-secondary border-secondary text-secondary-foreground shadow-xs"
+                        ? "bg-secondary border-secondary text-secondary-foreground"
                         : "border-muted-foreground/40 bg-card hover:border-muted-foreground"
                     }`}
                   >

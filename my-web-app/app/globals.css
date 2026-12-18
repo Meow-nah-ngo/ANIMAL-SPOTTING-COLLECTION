@@ -1,7 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-/*@import "leaflet/dist/leaflet.css";*/
 
 @custom-variant dark (&:is(.dark *));
 
@@ -51,40 +50,29 @@
 :root {
   --background: #F5F5F7;
   --foreground: #18251B;
-
   --card: #FFFFFF;
   --card-foreground: #18251B;
-
   --popover: #FFFFFF;
   --popover-foreground: #18251B;
-
   --primary: #AE3C32;
   --primary-foreground: #FFFFFF;
-
   --secondary: #536E50;
   --secondary-foreground: #FFFFFF;
-
   --muted: #EBEBEF;
   --muted-foreground: #6F6F7C;
-
   --accent: #E4ECE2;
   --accent-foreground: #18251B;
-
   --destructive: #AE3C32;
   --destructive-foreground: #FFFFFF;
-
   --border: #DCDCE2;
   --input: #F5F5F7;
   --ring: #AE3C32;
-
   --chart-1: #E4ECE2;
   --chart-2: #536E50;
   --chart-3: #42573F;
   --chart-4: #18251B;
   --chart-5: #AE3C32;
-
   --radius: 0.625rem;
-
   --sidebar: #FFFFFF;
   --sidebar-foreground: #18251B;
   --sidebar-primary: #AE3C32;
@@ -98,38 +86,28 @@
 .dark {
   --background: #222E21;
   --foreground: #F5F5F7;
-
   --card: #1F1F24;
   --card-foreground: #F5F5F7;
-
   --popover: #34343C;
   --popover-foreground: #F5F5F7;
-
   --primary: #AE3C32;
   --primary-foreground: #FFFFFF;
-
   --secondary: #42573F;
   --secondary-foreground: #FFFFFF;
-
   --muted: #1F1F24;
   --muted-foreground: #9898A5;
-
   --accent: #222E21;
   --accent-foreground: #E4ECE2;
-
   --destructive: #CB7A72;
   --destructive-foreground: #FFFFFF;
-
   --border: #34343C;
   --input: #4F4F5A;
   --ring: #CB7A72;
-
   --chart-1: #E4ECE2;
   --chart-2: #536E50;
   --chart-3: #42573F;
   --chart-4: #18251B;
   --chart-5: #CB7A72;
-
   --sidebar: #1F1F24;
   --sidebar-foreground: #F5F5F7;
   --sidebar-primary: #AE3C32;
@@ -153,28 +131,24 @@
 }
 
 @layer utilities {
-   
   .custom-scrollbar::-webkit-scrollbar {
-    width: 6px; /* ความกว้างของ scrollbar */
+    width: 6px;
   }
-
   .custom-scrollbar::-webkit-scrollbar-track {
-    background: #f1f5f9; /* สีพื้นหลังของรางเลื่อน (slate-100) */
+    background: #f1f5f9;
     border-radius: 8px;
-    margin: 10px 0px; 
-  } 
-
+    margin: 10px 0px;
+  }
   .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: #cbd5e1; /* สีตัวแถบเลื่อน (slate-300) */
+    background: #cbd5e1;
     border-radius: 8px;
   }
-
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: #94a3b8; /* สีตัวแถบเลื่อนตอนเอาเมาส์ไปชี้ (slate-400) */
+    background: #94a3b8;
   }
 }
 
-/* Entrance ของแถบด้านบน */
+/* Entrance animations */
 @keyframes float-down {
   0% {
     opacity: 0;
@@ -186,50 +160,6 @@
   }
 }
 
-/* Entrance ของ SpotCard (เด้งขึ้นเบาๆ) */
-@keyframes card-pop {
-  0% {
-    opacity: 0;
-    transform: translateY(10px) scale(0.97);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.animate-float-down {
-  animation: float-down 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.animate-card-pop {
-  animation: card-pop 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-/* Micro-interaction สำหรับหมุดบน Leaflet Map */
-.leaflet-marker-icon.spot-pin-marker {
-  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease;
-  transform-origin: bottom center;
-}
-
-.leaflet-marker-icon.spot-pin-marker:hover {
-  transform: scale(1.18) translateY(-3px);
-  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.22));
-  z-index: 1000 !important;
-}
-
-.leaflet-marker-icon.spot-pin-marker:active {
-  transform: scale(0.95);
-}
-
-/* หมุดที่กำลังถูกเลือกอยู่ (ขยายค้าง + เงาชัดขึ้น) */
-.leaflet-marker-icon.spot-pin-marker.is-active {
-  transform: scale(1.22) translateY(-4px);
-  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.28));
-  z-index: 1001 !important;
-}
-
-/* Entrance ของ SpotCard (ดึ๋งขึ้นเบาๆ รอบเดียวแล้วนิ่ง) */
 @keyframes card-pop {
   0% {
     opacity: 0;
@@ -245,41 +175,145 @@
   }
 }
 
+.animate-float-down {
+  animation: float-down 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .animate-card-pop {
   animation: card-pop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
-/* หมุดบน Leaflet: ดึ๋งเบาๆ ตอนชี้/กด และใช้เงาสีเขียวหม่นแทนสีดำ */
-.leaflet-marker-icon.spot-pin-marker {
-  transition:
-    transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
-    filter 0.2s ease;
-  transform-origin: center center;
-}
-
-.leaflet-marker-icon.spot-pin-marker:hover {
-  transform: scale(1.14) translateY(-3px);
-  filter: drop-shadow(0 6px 10px rgba(74, 107, 93, 0.28));
-  z-index: 1000 !important;
-}
-
-.leaflet-marker-icon.spot-pin-marker:active {
-  transform: scale(0.92);
-}
-
-/* หมุดที่กำลังเลือกอยู่: ขยายค้าง + เงาสีธีมละมุนๆ */
-.leaflet-marker-icon.spot-pin-marker.is-active {
-  transform: scale(1.18) translateY(-4px);
-  filter: drop-shadow(0 8px 14px rgba(74, 107, 93, 0.35));
-  z-index: 1001 !important;
-}
-
-/* จุดสีฟ้าตำแหน่งผู้ใช้ + pulse ring */
+/* User location pulse ring */
 @keyframes user-loc-pulse {
-  0% { transform: scale(0.8); opacity: 0.75; }
-  70% { transform: scale(2.4); opacity: 0; }
-  100% { transform: scale(2.4); opacity: 0; }
+  0% {
+    transform: scale(0.8);
+    opacity: 0.75;
+  }
+  70%, 100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
 }
+
 .user-location-ring {
   animation: user-loc-pulse 2s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+
+/* ลดความจัดของสีแผนที่ OSM เพื่อให้หมุดและ UI เด่นขึ้นแบบละมุนตา */
+.leaflet-tile-pane {
+  filter: saturate(0.75) contrast(0.95) brightness(1.02);
+}
+
+/* เงาโทนเดียวกันทั้ง Top Bar และปุ่มลอย */
+.ui-surface {
+  box-shadow: 0 2px 10px rgba(24, 37, 27, 0.06);
+}
+
+/* ====== Leaflet Custom Pins (Polaroid Tail on Active + Bigger Soft Pulse) ====== */
+@keyframes pin-soft-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(2.15); /* วงคลื่นใหญ่ขึ้น */
+    opacity: 0;
+  }
+}
+
+.leaflet-div-icon.custom-pin-icon {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+/* ติ่งสามเหลี่ยมด้านล่าง: ซ่อนไว้ตอนปกติ โผล่มาเฉพาะตอนกดเลือก */
+.custom-pin-icon::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  width: 14px;
+  height: 14px;
+  background: #ffffff;
+  border-radius: 3px;
+  opacity: 0;
+  transform: translateX(-50%) translateY(-4px) scale(0.5) rotate(45deg);
+  box-shadow: 3px 3px 8px rgba(0, 0, 0, 0.16);
+  z-index: 1;
+  pointer-events: none;
+  transition: opacity 0.2s ease,
+              transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.2s ease;
+}
+
+/* ซ่อนหางหมุดสำหรับ Cluster ทรงกลม */
+.custom-pin-icon:has(.rounded-full)::after {
+  display: none;
+}
+
+/* ใช้ box-shadow ทำขอบขาวแทน border เพื่อไม่ให้กินพื้นที่ข้างในและรูปไม่แหว่ง */
+.custom-pin-icon .pin-inner {
+  position: relative !important;
+  width: 100% !important;
+  height: 100% !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  z-index: 2;
+  box-shadow: 0 0 0 2.5px #ffffff, 0 4px 10px rgba(0, 0, 0, 0.16);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.25s ease;
+}
+
+.custom-pin-icon:hover .pin-inner {
+  box-shadow: 0 0 0 2.5px #ffffff, 0 6px 16px rgba(0, 0, 0, 0.2);
+}
+
+.custom-pin-icon.is-active {
+  z-index: 999 !important;
+}
+
+/* วงคลื่นนุ่มๆ กระเพื่อมออกรอบนอกเมื่อเลือกหมุด */
+.custom-pin-icon.is-active::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  background: rgba(83, 110, 80, 0.45);
+  z-index: 0;
+  pointer-events: none;
+  animation: pin-soft-pulse 1.9s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+
+/* ให้วงคลื่นเป็นทรงกลมสำหรับ Cluster */
+.custom-pin-icon.is-active:has(.rounded-full)::before {
+  border-radius: 9999px;
+}
+
+/* แสดงหางหมุดใหญ่ขึ้นตอนกดเลือกเท่านั้น */
+.custom-pin-icon.is-active::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1) rotate(45deg);
+  box-shadow: 3px 3px 10px rgba(0, 0, 0, 0.2);
+}
+
+.custom-pin-icon.is-active .pin-inner {
+  transform: scale(1.18) translateY(-3px);
+  box-shadow: 0 0 0 3px #ffffff, 0 12px 24px rgba(0, 0, 0, 0.28);
+}
+
+.leaflet-container .custom-pin-icon img.pin-photo {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: cover !important;
+  object-position: center !important;
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
 }
