@@ -17,8 +17,8 @@ interface MobileSpotDrawerProps {
 
 const SNAP_POINTS = {
   peek: 20,
-  half: 70,
-  full: 100,
+  half: 68,
+  full: 96,
 } as const;
 
 type SnapLevel = keyof typeof SNAP_POINTS;
@@ -87,7 +87,7 @@ export default function MobileSpotDrawer({
     dragStartY.current = null;
     setDragHeight(null);
 
-    if (finalHeight < 10) {
+    if (finalHeight < 12) {
       onClose();
       return;
     }
@@ -134,28 +134,28 @@ export default function MobileSpotDrawer({
 
   const snapHeightClass =
     snapLevel === "peek"
-      ? "h-[20dvh] min-h-[108px]"
+      ? "h-[20dvh] min-h-[112px]"
       : snapLevel === "full"
-      ? "h-dvh"
-      : "h-[70dvh]";
+      ? "h-[96dvh] max-h-dvh"
+      : "h-[68dvh] max-h-[600px]";
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 md:hidden pointer-events-none flex justify-center">
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center md:hidden">
       <div
         style={dragHeight !== null ? { height: `${dragHeight}dvh` } : undefined}
-        className={`pointer-events-auto w-full max-w-lg bg-card border-t sm:border-x border-border/70 ui-surface flex flex-col p-3.5 sm:p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] gap-2.5 text-foreground ${
+        className={`pointer-events-auto flex w-full max-w-lg flex-col gap-2.5 border-t border-border/70 bg-card px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] text-foreground shadow-lg sm:border-x sm:px-5 ${
           dragHeight === null ? snapHeightClass : ""
         } ${
-          currentHeightDvh >= 99 ? "rounded-t-none" : "rounded-t-3xl"
+          currentHeightDvh >= 98 ? "rounded-t-none" : "rounded-t-3xl"
         } ${
           dragHeight === null
-            ? "transition-[height] duration-250 ease-out"
+            ? "transition-[height] duration-300 ease-out"
             : ""
         }`}
       >
         {/* Drag Area */}
         <div
-          className="shrink-0 touch-none select-none cursor-grab active:cursor-grabbing -mx-3.5 sm:-mx-4 -mt-3.5 sm:-mt-4 px-3.5 sm:px-4 pt-2.5 pb-1"
+          className="-mx-4 -mt-2 shrink-0 cursor-grab touch-none select-none px-4 pt-2 pb-1 active:cursor-grabbing sm:-mx-5 sm:px-5"
           onTouchStart={(e) => handleDragStart(e.touches[0].clientY)}
           onTouchMove={(e) => handleDragMove(e.touches[0].clientY)}
           onTouchEnd={handleDragEnd}
@@ -177,14 +177,14 @@ export default function MobileSpotDrawer({
             type="button"
             onClick={cycleSnapLevel}
             aria-label="Toggle drawer height"
-            className="w-full flex justify-center py-1 mb-1 cursor-pointer"
+            className="mb-1 flex w-full cursor-pointer justify-center py-1"
           >
-            <span className="w-10 h-1 bg-muted-foreground/30 rounded-full block" />
+            <span className="block h-1 w-10 rounded-full bg-muted-foreground/30" />
           </button>
 
           {/* Header: Title + Close */}
-          <div className="flex items-start justify-between gap-2">
-            <h2 className="text-sm sm:text-base font-bold tracking-tight text-foreground leading-snug line-clamp-1 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="min-w-0 flex-1 truncate text-sm font-semibold leading-snug tracking-tight text-foreground sm:text-base">
               {spot.title}
             </h2>
             <button
@@ -192,7 +192,7 @@ export default function MobileSpotDrawer({
               onClick={onClose}
               onPointerDown={(e) => e.stopPropagation()}
               onTouchStart={(e) => e.stopPropagation()}
-              className="text-muted-foreground hover:text-foreground size-7 flex items-center justify-center -mr-1 -mt-0.5 rounded-full hover:bg-muted shrink-0 cursor-pointer"
+              className="-mr-1 flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               aria-label="Close drawer"
             >
               <X className="size-4" />
@@ -204,9 +204,9 @@ export default function MobileSpotDrawer({
         {snapLevel !== "peek" && (
           <>
             {/* Row A: Author + Upload Date/Time + Maps */}
-            <div className="w-full pt-2 border-t border-border/50 flex items-center justify-between gap-2 shrink-0">
-              <div className="flex items-center gap-2 min-w-0">
-                <div className="size-7 sm:size-8 rounded-full bg-accent text-secondary flex items-center justify-center text-xs font-semibold border border-border/60 shrink-0 overflow-hidden uppercase">
+            <div className="flex w-full shrink-0 items-center justify-between gap-2 border-t border-border/50 pt-2">
+              <div className="flex min-w-0 flex-1 items-center gap-2">
+                <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border/60 bg-accent text-xs font-semibold uppercase text-secondary">
                   {spot.author?.avatar && !avatarError ? (
                     <img
                       src={spot.author.avatar}
@@ -220,17 +220,17 @@ export default function MobileSpotDrawer({
                     (spot.author?.name?.charAt(0) || "A").toUpperCase()
                   )}
                 </div>
-                <div className="flex flex-col min-w-0 leading-tight">
-                  <span className="text-xs font-semibold text-foreground truncate">
+                <div className="flex min-w-0 flex-1 flex-col leading-tight">
+                  <span className="truncate text-xs font-semibold text-foreground sm:text-sm">
                     {spot.author?.name || "Spotter"}
                   </span>
                   {uploadTime && (
                     <span
-                      className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] text-muted-foreground truncate mt-0.5"
+                      className="mt-0.5 inline-flex items-center gap-1 truncate text-[10px] text-muted-foreground sm:text-[11px]"
                       title={`Uploaded: ${uploadTime.full}`}
                     >
                       <Clock className="size-2.5 shrink-0" />
-                      <span>{uploadTime.label}</span>
+                      <span className="truncate">{uploadTime.label}</span>
                     </span>
                   )}
                 </div>
@@ -241,20 +241,20 @@ export default function MobileSpotDrawer({
                   href={`https://www.google.com/maps?q=${spot.lat},${spot.lng}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-muted/80 hover:bg-muted text-foreground text-[11px] sm:text-xs font-medium shrink-0 transition-colors"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted/80 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
                   title="Open in Google Maps"
                 >
-                  <Navigation className="size-3 text-primary" />
+                  <Navigation className="size-3.5 text-primary" />
                   <span>Maps</span>
                 </a>
               )}
             </div>
 
             {/* Scrollable Content */}
-            <div className="flex-1 overflow-y-auto custom-scrollbar flex flex-col gap-2.5 sm:gap-3 pr-0.5 min-h-0">
+            <div className="custom-scrollbar flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain pr-0.5 pb-1 sm:gap-3">
               {/* Row B: Animal Badges */}
               {categories.length > 0 && (
-                <div className="flex items-center justify-start gap-1.5 flex-wrap shrink-0">
+                <div className="flex shrink-0 flex-wrap items-center justify-start gap-1.5">
                   {displayedCategories.map((animalName) => {
                     const key = animalName.trim().toLowerCase();
                     const pin =
@@ -263,10 +263,10 @@ export default function MobileSpotDrawer({
                       <span
                         key={animalName}
                         title={animalName}
-                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-accent/80 text-accent-foreground text-[11px] font-medium"
+                        className="inline-flex items-center gap-1 rounded-full bg-accent/80 px-2.5 py-0.5 text-[11px] font-medium text-accent-foreground"
                       >
                         <AnimalIcon pinName={pin} className="size-3.5 shrink-0" />
-                        <span className="truncate max-w-[100px] sm:max-w-[130px]">
+                        <span className="max-w-[110px] truncate sm:max-w-[140px]">
                           {toTitleCase(animalName)}
                         </span>
                       </span>
@@ -277,7 +277,7 @@ export default function MobileSpotDrawer({
                     <button
                       type="button"
                       onClick={() => setShowAllCategories((prev) => !prev)}
-                      className="inline-flex items-center px-2 py-0.5 rounded-full bg-muted hover:bg-muted/80 text-muted-foreground text-[11px] font-medium shrink-0 cursor-pointer"
+                      className="inline-flex shrink-0 cursor-pointer items-center rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground hover:bg-muted/80"
                     >
                       {showAllCategories ? "Less" : `+${categories.length - 3}`}
                     </button>
@@ -287,14 +287,14 @@ export default function MobileSpotDrawer({
 
               {/* Row C: Address */}
               {spot.address && (
-                <div className="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0 shrink-0">
-                  <MapPin className="size-3.5 shrink-0 text-primary/90" />
-                  <span className="truncate">{spot.address}</span>
+                <div className="flex min-w-0 shrink-0 items-start gap-1.5 text-xs text-muted-foreground">
+                  <MapPin className="mt-0.5 size-3.5 shrink-0 text-primary/90" />
+                  <span className="line-clamp-2 break-words">{spot.address}</span>
                 </div>
               )}
 
               {spot.description && (
-                <p className="text-xs sm:text-sm font-normal text-foreground/85 leading-relaxed shrink-0 break-words">
+                <p className="shrink-0 break-words text-xs font-normal leading-relaxed text-foreground/85 sm:text-sm">
                   {spot.description}
                 </p>
               )}
@@ -304,7 +304,7 @@ export default function MobileSpotDrawer({
                   className={
                     isSinglePhoto
                       ? "w-full pt-0.5"
-                      : "grid grid-cols-2 gap-2 sm:gap-2.5 pt-0.5"
+                      : "grid grid-cols-2 gap-2 pt-0.5 sm:gap-2.5"
                   }
                 >
                   {displayedImages.map((imgUrl, idx) => {
@@ -325,20 +325,20 @@ export default function MobileSpotDrawer({
                         }}
                         className={`${
                           isSinglePhoto
-                            ? "aspect-[5/4] max-h-[38dvh] sm:max-h-[280px] w-full"
-                            : "aspect-[4/5] sm:aspect-[3/4]"
-                        } rounded-2xl overflow-hidden bg-muted border border-border/50 relative group cursor-pointer`}
+                            ? "aspect-[4/3] max-h-[34dvh] w-full sm:max-h-[300px]"
+                            : "aspect-square sm:aspect-[4/5]"
+                        } group relative cursor-pointer overflow-hidden rounded-2xl border border-border/50 bg-muted`}
                       >
                         <img
                           src={imgUrl}
                           alt={`${spot.title} - ${idx + 1}`}
                           loading="lazy"
                           decoding="async"
-                          className="w-full h-full object-cover object-top"
+                          className="h-full w-full object-cover object-top"
                         />
 
                         {isSecondAndCollapsed && (
-                          <div className="absolute inset-0 bg-black/50 backdrop-blur-[1px] flex flex-col items-center justify-center text-white font-medium">
+                          <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 font-medium text-white backdrop-blur-[1px]">
                             <span className="text-base font-bold">
                               +{remainingCount}
                             </span>
@@ -361,7 +361,7 @@ export default function MobileSpotDrawer({
                       return next;
                     });
                   }}
-                  className="w-full py-2.5 rounded-full bg-muted/80 hover:bg-muted text-foreground text-xs font-medium flex items-center justify-center gap-1 shrink-0 cursor-pointer transition-colors"
+                  className="flex w-full shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full bg-muted/80 py-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
                 >
                   <span>
                     {showAllPhotos
@@ -369,7 +369,9 @@ export default function MobileSpotDrawer({
                       : `View all ${images.length} photos`}
                   </span>
                   <ChevronDown
-                    className={`size-4 ${showAllPhotos ? "rotate-180" : ""}`}
+                    className={`size-4 transition-transform ${
+                      showAllPhotos ? "rotate-180" : ""
+                    }`}
                   />
                 </button>
               )}

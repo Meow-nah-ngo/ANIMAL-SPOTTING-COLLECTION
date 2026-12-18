@@ -390,29 +390,30 @@ function CollectionContent() {
         aria-hidden="true"
       />
 
-      <div className="relative z-20 flex min-h-0 min-w-0 flex-1 overflow-hidden px-4 pt-4 pb-24 sm:p-8">
+      <div className="relative z-20 flex min-h-0 min-w-0 flex-1 overflow-hidden px-2.5 pt-2.5 pb-[calc(72px+env(safe-area-inset-bottom))] sm:p-6 lg:p-8">
         {authStatus !== "member" ? (
           <section
             aria-labelledby="collection-title"
-            className="mx-auto my-auto w-full max-w-[560px] shrink-0 rounded-2xl border border-black/5 bg-white px-5 py-6 shadow-sm sm:px-10"
+            className="mx-auto my-auto w-full max-w-[520px] shrink-0 overflow-hidden rounded-xl border border-black/5 bg-white shadow-sm sm:rounded-2xl"
           >
-            <header className="grid grid-cols-[44px_minmax(0,1fr)_44px] items-center">
+            <header className="grid grid-cols-[40px_minmax(0,1fr)_40px] items-center border-b border-slate-100 px-3 py-2.5 sm:grid-cols-[72px_minmax(0,1fr)_72px] sm:px-6 sm:py-3">
               <Link
                 href="/map"
                 aria-label="Back to map"
-                className="inline-flex size-10 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                className="inline-flex h-8 w-fit items-center gap-1.5 rounded-full px-2 text-sm font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#526E4E]"
               >
                 <ArrowLeft aria-hidden="true" className="size-4" />
+                <span className="hidden sm:inline">back</span>
               </Link>
               <h1
                 id="collection-title"
-                className="text-center text-base font-semibold tracking-tight text-slate-900"
+                className="truncate text-center text-base font-semibold tracking-tight text-slate-900 sm:text-lg"
               >
                 Collection
               </h1>
-              <div />
+              <div aria-hidden="true" />
             </header>
-            <div className="mt-4">
+            <div className="px-4 py-5 sm:px-8 sm:py-7">
               {authStatus === "checking" && <ProfileSkeleton />}
               {authStatus === "guest" && <GuestProfileContent />}
             </div>
@@ -420,9 +421,9 @@ function CollectionContent() {
         ) : selectedSpot ? (
           <section
             aria-label="Spotting details"
-            className="mx-auto flex h-full min-h-0 w-full max-w-[1040px] flex-1 flex-col overflow-hidden rounded-2xl border border-black/5 bg-white shadow-sm"
+            className="mx-auto flex h-full min-h-0 w-full max-w-[1040px] flex-1 flex-col overflow-hidden rounded-xl border border-black/5 bg-white shadow-sm sm:rounded-2xl"
           >
-            <header className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-3 sm:px-6">
+            <header className="flex shrink-0 items-center justify-between border-b border-slate-100 px-3 py-2.5 sm:px-6 sm:py-3">
               <button
                 type="button"
                 aria-label="Back to Collection"
@@ -430,20 +431,20 @@ function CollectionContent() {
                   setPhotoViewerOpen(false);
                   setSelectedSpotId(null);
                 }}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-2 text-sm font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#526E4E] sm:px-3"
               >
                 <ArrowLeft aria-hidden="true" className="size-4" />
-                <span>Collection</span>
+                <span>back</span>
               </button>
-              <span className="text-xs font-medium uppercase tracking-wider text-slate-400">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400 sm:text-xs">
                 {activeTab === "my" ? "My Spots" : "Saved"}
               </span>
             </header>
             <div
               ref={detailScrollRef}
-              className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-6 pb-10 sm:px-8 sm:pt-8 sm:pb-12"
+              className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-4 pb-8 sm:px-8 sm:pt-8 sm:pb-12"
             >
-              <div className="mx-auto w-full max-w-[min(30rem,65svh)] space-y-10">
+              <div className="mx-auto w-full max-w-[min(30rem,100%)] space-y-8 sm:space-y-10">
                 {displayedSpots?.map((spot) => (
                   <CollectionSpotPost
                     key={spot.id}
@@ -466,24 +467,24 @@ function CollectionContent() {
             </div>
           </section>
         ) : (
-          <section className="mx-auto flex h-full min-h-0 w-full max-w-[1040px] flex-1 flex-col overflow-hidden rounded-2xl border border-black/5 bg-white shadow-sm">
+          <section className="mx-auto flex h-full min-h-0 w-full max-w-[1040px] flex-1 flex-col overflow-hidden rounded-xl border border-black/5 bg-white shadow-sm sm:rounded-2xl">
             {/* Clean Underline Tab Bar */}
-            <div className="flex shrink-0 items-center justify-center gap-8 border-b border-slate-100 px-6">
+            <div className="flex shrink-0 items-center justify-center gap-5 border-b border-slate-100 px-3 sm:gap-8 sm:px-6">
               <button
                 type="button"
                 onClick={() => {
                   setSelectedSpotId(null);
                   setActiveTab("my");
                 }}
-                className={`relative inline-flex cursor-pointer items-center gap-2 py-3.5 text-sm font-medium transition-colors ${
+                className={`relative inline-flex cursor-pointer items-center gap-1.5 py-3 text-xs font-medium transition-colors sm:gap-2 sm:py-3.5 sm:text-sm ${
                   activeTab === "my"
                     ? "text-slate-900"
                     : "text-slate-400 hover:text-slate-600"
                 }`}
               >
-                <Grid3X3 className="size-4" />
+                <Grid3X3 className="size-3.5 sm:size-4" />
                 <span>My Spots</span>
-                <span className="text-xs tabular-nums text-slate-400">
+                <span className="text-[11px] tabular-nums text-slate-400 sm:text-xs">
                   {spots ? spots.length : "—"}
                 </span>
                 {activeTab === "my" && (
@@ -497,15 +498,15 @@ function CollectionContent() {
                   setSelectedSpotId(null);
                   setActiveTab("saved");
                 }}
-                className={`relative inline-flex cursor-pointer items-center gap-2 py-3.5 text-sm font-medium transition-colors ${
+                className={`relative inline-flex cursor-pointer items-center gap-1.5 py-3 text-xs font-medium transition-colors sm:gap-2 sm:py-3.5 sm:text-sm ${
                   activeTab === "saved"
                     ? "text-slate-900"
                     : "text-slate-400 hover:text-slate-600"
                 }`}
               >
-                <Bookmark className="size-4" />
+                <Bookmark className="size-3.5 sm:size-4" />
                 <span>Saved</span>
-                <span className="text-xs tabular-nums text-slate-400">
+                <span className="text-[11px] tabular-nums text-slate-400 sm:text-xs">
                   {savedSpots ? savedSpots.length : "—"}
                 </span>
                 {activeTab === "saved" && (
@@ -516,7 +517,7 @@ function CollectionContent() {
 
             <div
               ref={gridScrollRef}
-              className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-0 sm:p-2"
+              className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1 sm:p-2"
             >
               <CollectionSpotGrid
                 profileSummary={profileSummary}
