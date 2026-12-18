@@ -1,9 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ImageOff, Images, User } from "lucide-react";
 import type { SpotPinData } from "@/components/MapComponent";
-import { SpotGridSkeleton } from "@/components/ui/skeleton";
+import { Skeleton, SpotGridSkeleton } from "@/components/ui/skeleton";
 
 interface CollectionSpotGridProps {
   profileSummary: {
@@ -16,6 +17,28 @@ interface CollectionSpotGridProps {
   collectionError: string | null;
   onRetry: () => void;
   onOpenSpot: (spotId: string) => void;
+}
+
+function SpotThumbnail({ src, alt }: { src: string; alt: string }) {
+  const [loaded, setLoaded] = useState(false);
+
+  return (
+    <div className="relative aspect-square w-full overflow-hidden sm:aspect-[4/3]">
+      {!loaded && (
+        <Skeleton className="absolute inset-0 size-full rounded-none" />
+      )}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        onLoad={() => setLoaded(true)}
+        className={`block size-full object-cover transition-opacity duration-300 ${
+          loaded ? "opacity-100" : "opacity-0"
+        }`}
+      />
+    </div>
+  );
 }
 
 export default function CollectionSpotGrid({
@@ -131,13 +154,7 @@ export default function CollectionSpotGrid({
                   className="relative block w-full cursor-pointer transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[#526E4E]"
                 >
                   {spot.images.length > 0 ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      src={spot.images[0]}
-                      alt={spot.title}
-                      loading="lazy"
-                      className="block aspect-square w-full object-cover sm:aspect-[4/3]"
-                    />
+                    <SpotThumbnail src={spot.images[0]} alt={spot.title} />
                   ) : (
                     <span className="grid aspect-square w-full place-items-center text-slate-400 sm:aspect-[4/3]">
                       <ImageOff className="size-8" aria-hidden="true" />
